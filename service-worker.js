@@ -1,5 +1,5 @@
 // Change this name every time you change any app file, so phones download the new version.
-const CACHE_VERSION = 'try-tech-v30';
+const CACHE_VERSION = 'try-tech-v31';
 
 const PRECACHE = [
   './',
