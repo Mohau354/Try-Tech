@@ -1,5 +1,5 @@
 // Change this name every time you change any app file, so phones download the new version.
-const CACHE_VERSION = 'try-tech-v28';
+const CACHE_VERSION = 'try-tech-v29';
 
 const PRECACHE = [
   './',
@@ -7,7 +7,7 @@ const PRECACHE = [
   './styles.css',
   './dist/tailwind.css',
   './app.js?v=28',
-  './data/career-roles.js',
+  './data/career-roles.js?v=29',
   './assets/fonts/fonts.css',
   './assets/fonts/inter-latin-400-normal.woff2',
   './assets/fonts/inter-latin-500-normal.woff2',

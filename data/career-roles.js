@@ -3797,8 +3797,8 @@ window.CAREER_ROLES = [
     "searchHints": ["data analyst", "SQL and Excel analyst", "data analysis jobs"],
     "interests": "Finding hidden patterns and answers inside spreadsheets/databases, cleaning messy numbers, making clear charts & reports, answering \"why did sales drop or rise?\", working with Excel, SQL & dashboards"
   }
-];
-[
+,
+
   {
     "id": "51",
     "name": "Data Scientist",
@@ -6845,8 +6845,8 @@ window.CAREER_ROLES = [
     "otherNames": "Vulnerability Analyst, Threat & Vulnerability Specialist, Patch & Vulnerability Coordinator; searches like \"vulnerability analyst\", \"vulnerability management\", \"security scanning analyst\"",
     "interests": "Scanning servers, laptops, and apps regularly for unpatched software or known weaknesses, prioritising which flaws pose the highest risk, tracking remediation until fixed"
   }
-]
-[
+,
+ 
   {
     "id": "101",
     "name": "Identity and Access Management (IAM) Specialist",
@@ -9658,8 +9658,8 @@ window.CAREER_ROLES = [
     "otherNames": "5G RAN / Core Engineer, Next-Gen Wireless Engineer, Private 5G Specialist; searches like \"5G network engineer\", \"5G telecoms jobs\"",
     "interests": "Deploying and tuning high-speed 5G base stations, network slicing, low-latency edge links, and private 5G networks for enterprises and mines"
   }
-]
-[
+,
+
   {
     "id": "164",
     "name": "Satellite Communications Engineer",
@@ -11678,7 +11678,8 @@ window.CAREER_ROLES = [
     "otherNames": "Finance Systems Analyst, Accounting Systems Specialist, ERP Finance Analyst; searches like \"financial systems analyst\", \"finance IT analyst\"",
     "interests": "Bridging accounting/finance teams and IT—maintaining general ledger, billing, payroll, and budgeting software so financial reports reconcile cleanly"
   }
-] const careers = [
+,
+
   {
     "id": "210",
     "name": "IT Service Manager",
@@ -13885,11 +13886,8 @@ window.CAREER_ROLES = [
     "otherNames": "HCI Researcher, Human Factors Engineer (Tech), Interactive Systems Researcher; searches like \"HCI researcher\", \"human computer interaction jobs\"",
     "interests": "Studying how humans interact with computers, voice assistants, wearables, VR, and AI—running controlled studies to invent better, more accessible ways to use technology"
   }
-];
+,
 
-if (typeof module !== "undefined") {
-  module.exports = careers;
-}const careersBatch260To310 = [
   {
     "id": "260",
     "name": "E-Commerce Specialist",
@@ -15769,11 +15767,8 @@ if (typeof module !== "undefined") {
     "otherNames": "Quant Dev, Quantitative Software Engineer, Algorithmic Systems Developer; searches like \"quantitative developer\", \"quant dev jobs\"",
     "interests": "Writing ultra-fast C++/Python/Rust code that turns mathematical pricing models and trading strategies into live, low-latency financial execution systems"
   }
-];
+,
 
-if (typeof module !== "undefined") {
-  module.exports = careersBatch260To310;
-}export const careers_311_360 = [
   {
     id: 311,
     name: "Algorithmic Trading Developer",
@@ -17504,7 +17499,8 @@ if (typeof module !== "undefined") {
     otherNames: "Point Cloud Specialist, 3D Laser Scanning Analyst, LiDAR Data Engineer; searches like \"LiDAR specialist\", \"3D point cloud analyst\"",
     interests: "Processing dense 3D laser-scanned point clouds from drones, vehicles, or aircraft to model powerlines, roads, mines, forests, and city buildings in millimetre detail"
   }
-]; export const careers361To401 = [
+,
+
   {
     "id": "361",
     "name": "Geographic Data Engineer",
@@ -18930,7 +18926,8 @@ if (typeof module !== "undefined") {
     "otherNames": "Microelectronic Systems Engineer, IC & Microelectronics Designer; searches like \"microelectronics engineer\", \"microelectronic design jobs\"",
     "interests": "Designing miniaturised electronic circuits, sensors, RF modules, and low-power chips for compact devices, wearables, and communication systems"
   }
-];  {
+,
+{
     "id": "402",
     "name": "Electronics Design Engineer",
     "summary": "You collect, transcribe, clean, align, and evaluate ethical text, speech, and OCR datasets across South Africa's 12 official languages (including isiZulu, isiXhosa, Sepedi, Setswana, Sesotho, Xitsonga, siSwati, Tshivenda, isiNdebele, Afrikaans, South African English, and South African Sign Language)—building speech-recognition, translation, and domain-specific LLM benchmarks for local healthcare, education, and public services.",
