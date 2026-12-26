@@ -322,11 +322,46 @@ function syncBodyScrollLock() {
   document.body.classList.toggle('overflow-hidden', anyOverlayOpen);
 }
 
+// Each screen has its own address, so Back and refresh return to the right place.
+function setAddress(path) {
+  if (location.hash !== `#${path}`) history.pushState(null, '', `#${path}`);
+}
+
+function getPrepCourseSlug(course) {
+  return getPrepCourseKey(course).replace(/[^a-z0-9]+/g, '-');
+}
+
+function showCareerList() {
+  selectedCareerRoleId = null;
+  document.getElementById('careerListView')?.classList.remove('hidden');
+  document.getElementById('careerDetailView')?.classList.add('hidden');
+  navigateToView('role');
+  renderCareerRoleList();
+}
+
+function renderRoute() {
+  const [view, id] = location.hash.slice(1).split('/');
+  closeSearchOverlay();
+  closeNavDrawer();
+  if (view === 'role') {
+    if (CAREER_ROLES.some(role => role.id === id)) openCareerRole(id);
+    else showCareerList();
+  } else if (view === 'lessons' && CAREER_ROLES.some(role => role.id === id)) {
+    selectedCareerRoleId = id;
+    openCareerLessons();
+  } else if (view === 'prep') {
+    const course = PREP_COURSES_DATA.find(item => getPrepCourseSlug(item) === id);
+    if (course) openPrepCourseContent(course.id);
+    else navigateToView('prep', false);
+  } else {
+    const known = ['degrees', 'universities', 'categories', 'ai'];
+    navigateToView(known.includes(view) ? view : 'degrees', false);
+  }
+}
+
 function navigateToView(viewName, pushHistory = true, options = {}) {
   const { resetPrepList = true } = options;
-  if (pushHistory && viewName !== currentMainView) {
-    history.pushState({ view: viewName }, '', `#${viewName}`);
-  }
+  if (pushHistory) setAddress(viewName);
   if (viewName !== 'ai') {
     previousMainView = viewName;
   }
@@ -683,7 +718,8 @@ function openCareerRole(roleId) {
     return;
   }
 
-  navigateToView('role');
+  navigateToView('role', false);
+  setAddress(`role/${role.id}`);
   selectedCareerRoleId = role.id;
   const universities = Array.isArray(role.universities) ? role.universities : [];
   const colleges = Array.isArray(role.colleges) ? role.colleges : [];
@@ -767,15 +803,13 @@ function openCareerLessons() {
       <p class="mt-5 text-sm text-coursera-muted">This is a placeholder learning page while Try-Tech lessons for this career are being prepared.</p>
     `;
   }
-  navigateToView('lessons');
+  navigateToView('lessons', false);
+  setAddress(`lessons/${role.id}`);
 }
 
 function returnToCareerDetail() {
-  if (!selectedCareerRoleId) {
-    openCareerExplorer();
-    return;
-  }
-  navigateToView('role');
+  if (selectedCareerRoleId) openCareerRole(selectedCareerRoleId);
+  else showCareerList();
 }
 
 // -----------------------------------------------------------------------
@@ -1248,6 +1282,8 @@ function openPrepCourseContent(courseId) {
   const course = PREP_COURSES_DATA.find(item => item.id === courseId);
   if (!course) return;
 
+  navigateToView('prep', false, { resetPrepList: false });
+  setAddress(`prep/${getPrepCourseSlug(course)}`);
   document.getElementById('prepCoursesListSection')?.classList.add('hidden');
   document.getElementById('prepCourseContentSection')?.classList.remove('hidden');
   document.getElementById('prepBreadcrumbSep')?.classList.remove('hidden');
@@ -1919,13 +1955,11 @@ window.addEventListener('DOMContentLoaded', () => {
   renderFaqs();
   renderCategoriesView();
   renderTrendingPills();
-  history.replaceState({ view: currentMainView || 'degrees' }, '', `#${currentMainView || 'degrees'}`);
+  if (!location.hash) history.replaceState(null, '', '#degrees');
+  renderRoute();
 });
 
-window.addEventListener('popstate', event => {
-  const view = event.state?.view || 'degrees';
-  navigateToView(view, false);
-});
+window.addEventListener('popstate', renderRoute);
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
@@ -2018,7 +2052,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
     event.preventDefault();
     showLegalNotice('Try-Tech Privacy Notice', 'Try-Tech saves only the first name entered during onboarding on this device. Study contributions are saved on this device until internet sharing is enabled. No account or date of birth is required.');
   },
-  action40: function () { showPrepCoursesList(); },
+  action40: function () { navigateToView('prep'); },
   action44: function (event) { event.preventDefault(); showToast('About Try-Tech'); },
   action45: function (event) { event.preventDefault(); navigateToView('degrees'); },
   action46: function (event) { event.preventDefault(); navigateToView('prep'); },
@@ -2065,7 +2099,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action84: function (event, element) { applyTrendingKeyword(element.dataset.actionValue); },
   action85: function () { closeSearchOverlay(); navigateToView('categories'); },
   action88: function (event, element) { openCareerRole(element.dataset.actionValue); },
-  action89: function () { openCareerExplorer(); },
+  action89: function () { showCareerList(); },
   action90: function () { openCareerLessons(); },
   action91: function () { returnToCareerDetail(); },
   action103: function (event, element) {
@@ -2073,12 +2107,10 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
     if (element.dataset.actionKind === 'career') {
       openCareerRole(element.dataset.actionValue);
     } else {
-      navigateToView('prep', true, { resetPrepList: false });
       openPrepCourseContent(element.dataset.actionValue);
     }
   },
   action105: function (event, element) {
-    navigateToView('prep', true, { resetPrepList: false });
     openPrepCourseContent(element.dataset.actionValue);
   },
   action106: function (event) { event.preventDefault(); navigateToView('prep'); },
