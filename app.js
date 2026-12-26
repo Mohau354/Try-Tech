@@ -1926,7 +1926,7 @@ function playSplashAnimation() {
           splashHideTimer = setTimeout(() => {
             splash.classList.add('hidden');
           }, 460);
-        }, 3000);
+        }, 1000);
       }
     }, stepDelayMs);
   }, 420);
