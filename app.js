@@ -405,9 +405,9 @@ function getFilteredDegrees() {
   return DEGREES_DATA.filter(item => {
     const matchesField = field === 'all' || item.fields.includes(field);
     const matchesSearch = !query ||
-      item.title.toLowerCase().includes(query) ||
-      item.university.toLowerCase().includes(query) ||
-      item.careers.some(career => career.toLowerCase().includes(query));
+      textMatches(item.title, query) ||
+      textMatches(item.university, query) ||
+      item.careers.some(career => textMatches(career, query));
     return matchesField && matchesSearch;
   });
 }
@@ -529,6 +529,16 @@ function changeDegreePage(page) {
   renderDegreeList(filtered);
 }
 
+// Matches from the start of a word. Very short searches (like "it" or "c") must be the whole word.
+function textMatches(text, query) {
+  if (!query) return true;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = /^[a-z0-9]/.test(query) ? '(^|[^a-z0-9])' : '';
+  let end = query.length <= 2 ? '(?![a-z0-9+#])' : '';
+  if (query === 'java') end = '(?![a-z0-9]|[ -]?script)';
+  return new RegExp(start + escaped + end, 'i').test(String(text || ''));
+}
+
 function matchesCareerQuery(role, query) {
   if (!query) return true;
   const fields = Array.isArray(role.fields) ? role.fields.join(' ') : '';
@@ -536,7 +546,7 @@ function matchesCareerQuery(role, query) {
     ? role.otherNames.join(' ')
     : (role.otherNames || '');
   const searchable = `${role.name || ''} ${role.summary || ''} ${role.pathways || ''} ${fields} ${otherNames}`.toLowerCase();
-  return searchable.includes(query);
+  return textMatches(searchable, query);
 }
 
 function renderCareerRoleList() {
@@ -1161,10 +1171,10 @@ function renderPrepCourses() {
   const query = (document.getElementById('prepCourseSearch')?.value || '').trim().toLowerCase();
   const filteredCourses = query
     ? PREP_COURSES_DATA.filter(course =>
-        course.title.toLowerCase().includes(query) ||
-        course.institution.toLowerCase().includes(query) ||
-        course.careers.some(career => career.toLowerCase().includes(query)) ||
-        course.type.toLowerCase().includes(query)
+        textMatches(course.title, query) ||
+        textMatches(course.institution, query) ||
+        course.careers.some(career => textMatches(career, query)) ||
+        textMatches(course.type, query)
       )
     : PREP_COURSES_DATA;
   const pageCount = Math.max(1, Math.ceil(filteredCourses.length / PREP_COURSES_PER_PAGE));
@@ -1500,7 +1510,7 @@ function handleOverlaySearchInput() {
   }
   for (const course of PREP_COURSES_DATA) {
     const searchable = `${course.title} ${course.institution} ${course.careers.join(' ')}`.toLowerCase();
-    if (searchable.includes(query)) {
+    if (textMatches(searchable, query)) {
       courseMatches.push({
         provider: `${course.type} pathway`,
         title: course.title,
