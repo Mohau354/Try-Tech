@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Try-Tech | Free Learning Paths, University Prep &amp; Tech Tracks</title>
+  <!-- Everything is local so the app works offline -->
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="dist/tailwind.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-white text-coursera-ink font-sans antialiased selection:bg-coursera-blue selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- STARTUP SPLASH SCREEN OVERLAY                                         -->
+  <!-- ===================================================================== -->
+  <div id="splashScreen" class="splash-screen" aria-label="Loading Try-Tech">
+    <div class="splash-container">
+      <div class="splash-logo">
+        <svg class="splash-logo-svg" viewBox="0 0 340 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <rect class="step-1" x="4" y="50" width="34" height="12" fill="#0f172a" />
+          <rect class="step-2" x="16" y="31" width="22" height="12" fill="#2eb5f0" />
+          <g class="step-3">
+            <rect x="26" y="12" width="28" height="12" fill="#0f172a" />
+            <polygon points="54,12 80,12 80,24 62,24 44,44 44,28" fill="#2eb5f0" />
+          </g>
+          <polygon class="stem-bottom" points="44,48 62,28 62,62 44,62" fill="#0f172a" />
+          <g class="wordmark-group">
+            <text x="68" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">ry</text>
+            <rect x="130" y="38" width="20" height="9" fill="#0f172a" />
+            <text x="156" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">Tech</text>
+          </g>
+        </svg>
+      </div>
+      <p class="typing-wrapper">
+        <span id="splashTypedText"></span>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FIRST-TIME LEARNER ONBOARDING (NAME)                                 -->
+  <!-- ===================================================================== -->
+  <div id="onboardingOverlay" role="dialog" aria-modal="true" aria-label="Set up your profile" class="fixed inset-0 z-[90] hidden bg-white overflow-y-auto">
+    <div class="max-w-md mx-auto min-h-screen px-6 py-10 flex flex-col justify-center">
+      <div class="try-tech-static-logo try-tech-static-logo--profile" role="img" aria-label="Try-Tech">
+        <svg class="try-tech-static-logo-svg" viewBox="0 0 340 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <rect x="4" y="50" width="34" height="12" fill="#0f172a" />
+          <rect x="16" y="31" width="22" height="12" fill="#2eb5f0" />
+          <rect x="26" y="12" width="28" height="12" fill="#0f172a" />
+          <polygon points="54,12 80,12 80,24 62,24 44,44 44,28" fill="#2eb5f0" />
+          <polygon points="44,48 62,28 62,62 44,62" fill="#0f172a" />
+          <text x="68" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">ry</text>
+          <rect x="130" y="38" width="20" height="9" fill="#0f172a" />
+          <text x="156" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">Tech</text>
+        </svg>
+      </div>
+      <h2 class="mt-4 text-2xl font-bold text-coursera-ink tracking-tight">
+        Welcome! Let’s set up your profile
+      </h2>
+      <p class="mt-1.5 text-sm text-coursera-muted leading-relaxed">
+        Enter your first name to personalize Try-Tech. Saved on your device only, no account required.
+      </p>
+
+      <form data-action-submit="action0" class="mt-6 space-y-4">
+        <div>
+          <label for="onboardNameInput" class="block text-xs font-semibold text-coursera-ink mb-1.5">
+            First name
+          </label>
+          <input
+            id="onboardNameInput"
+            type="text"
+            maxlength="40"
+            required
+            placeholder="Enter your first name"
+            class="w-full bg-coursera-slateBg border border-coursera-border rounded-lg px-3.5 py-3 text-sm sm:text-base text-coursera-ink placeholder-coursera-muted focus:outline-none focus:border-coursera-blue"
+          />
+        </div>
+
+        <p id="onboardingErrorMsg" class="hidden text-xs font-medium text-red-600"></p>
+
+        <button
+          type="submit"
+          class="w-full bg-coursera-blue hover:bg-coursera-blueDark text-white font-semibold text-base py-3.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-coursera-blue"
+        >
+          Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PERSISTENT TOP UTILITY HEADER BAR                                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white border-b border-coursera-border">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <!-- Left: Hamburger Menu + Royal Blue Wordmark -->
+      <div class="flex items-center gap-3">
+        <button
+          id="openDrawerBtn"
+          type="button"
+          aria-label="Open navigation menu"
+          class="p-2 -ml-2 rounded-lg text-coursera-ink hover:bg-coursera-slateBg transition-colors focus:outline-none focus:ring-2 focus:ring-coursera-blue"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-action-click="action7"
+          class="text-coursera-blue font-bold text-2xl tracking-tight leading-none focus:outline-none"
+          aria-label="Try-Tech Home"
+        >
+          <svg class="try-tech-static-logo-svg try-tech-static-logo-svg--nav" viewBox="0 0 340 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <rect x="4" y="50" width="34" height="12" fill="#0f172a" />
+            <rect x="16" y="31" width="22" height="12" fill="#2eb5f0" />
+            <rect x="26" y="12" width="28" height="12" fill="#0f172a" />
+            <polygon points="54,12 80,12 80,24 62,24 44,44 44,28" fill="#2eb5f0" />
+            <polygon points="44,48 62,28 62,62 44,62" fill="#0f172a" />
+            <text x="68" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">ry</text>
+            <rect x="130" y="38" width="20" height="9" fill="#0f172a" />
+            <text x="156" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">Tech</text>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Right: Utility Icons (Try-Tech Coach, Search) -->
+      <div class="flex items-center gap-1 sm:gap-2">
+        <button
+          id="headerAiBtn"
+          type="button"
+          data-action-click="action9"
+          aria-label="Open Try-Tech Assistant"
+          class="p-2 rounded-lg text-coursera-blue hover:bg-coursera-slateBg transition-colors"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            <path d="M19 3L19.8 5.2L22 6L19.8 6.8L19 9L18.2 6.8L16 6L18.2 5.2L19 3Z" opacity="0.85" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-action-click="action11"
+          aria-label="Search Try-Tech"
+          class="p-2 rounded-lg text-coursera-inkSecondary hover:bg-coursera-slateBg transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: HOME PAGE                                                    -->
+  <!-- ===================================================================== -->
+  <main id="view-degrees" class="block">
+    <!-- Full-Bleed Deep Navy Hero Banner (#00255D) -->
+    <section class="bg-coursera-navy text-white">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <div class="max-w-2xl">
+          <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+            Take the next step toward your future in tech with Try-Tech
+          </h1>
+          <div class="mt-7">
+            <button
+              type="button"
+              data-action-click="action12"
+              class="bg-white text-coursera-blue hover:bg-blue-50 font-semibold text-sm sm:text-base px-6 py-3 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-white"
+            >
+              Explore Free Learning Tracks
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick-Start Tools & Learner Pathways -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-6">
+      <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight">
+        Quick-start tools &amp; learner pathways
+      </h2>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          data-action-click="action17"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm sm:text-base font-medium text-coursera-ink transition-colors"
+        >
+          1st Year Prep Guide
+        </button>
+        <button
+          type="button"
+          data-action-click="action18"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm sm:text-base font-medium text-coursera-ink transition-colors"
+        >
+          Explore Tech Categories
+        </button>
+      </div>
+    </section>
+
+    <!-- Guides & Resources -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-12">
+      <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight">
+        Learn from South African Tech &amp; Student Guides
+      </h2>
+      <div id="facultyGrid" class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- Frequently Asked Questions -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-16">
+      <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight mb-5">
+        Frequently asked questions
+      </h2>
+
+      <div class="bg-white border border-coursera-border rounded-xl overflow-hidden">
+        <div id="faqListContainer" class="divide-y divide-coursera-border"></div>
+
+        <div class="border-t border-coursera-border py-4 px-5 flex justify-center">
+          <button
+            id="toggleAllFaqsBtn"
+            type="button"
+            data-action-click="action23"
+            class="inline-flex items-center gap-2 text-sm font-semibold text-coursera-ink hover:text-coursera-blue transition-colors"
+          >
+            <span id="toggleAllFaqsLabel">Show all frequently asked questions</span>
+            <svg id="toggleAllFaqsChevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW: UNIVERSITY QUALIFICATIONS                                      -->
+  <!-- ===================================================================== -->
+  <main id="view-universities" class="hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm text-coursera-muted">
+        <button type="button" data-action-click="action7" class="hover:text-coursera-blue" aria-label="Home">Home</button>
+        <span>&gt;</span>
+        <span class="text-coursera-ink font-medium">University Qualifications</span>
+      </nav>
+    </div>
+
+    <!-- Main Catalog Section -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-8">
+      <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight">
+        Explore South African Tech Qualifications
+      </h2>
+      <p class="mt-2 max-w-3xl text-sm text-coursera-muted leading-relaxed">
+        Browse university qualifications linked to tech career pathways. Programme names and availability can change, so confirm current details with each institution.
+      </p>
+
+      <!-- Qualification Search, Tech Field & Clear Filters -->
+      <div class="mt-5 flex flex-wrap items-center gap-2.5">
+        <input
+          id="degreeSearchInput"
+          type="search"
+          aria-label="Search university qualifications"
+          placeholder="Search universities or qualifications"
+          class="w-full sm:w-72 rounded-full border border-coursera-borderStrong bg-white px-4 py-2 text-sm text-coursera-ink focus:outline-none focus:border-coursera-blue"
+        />
+        <div class="relative">
+          <select
+            id="filterField"
+            data-action-change="action13"
+            aria-label="Tech Field"
+            class="appearance-none bg-white border border-coursera-borderStrong hover:border-coursera-ink text-coursera-ink text-sm font-medium pl-4 pr-9 py-2 rounded-full cursor-pointer focus:outline-none focus:border-coursera-blue"
+          >
+            <option value="all">Tech Field</option>
+            <option value="Software &amp; Application Development">Software &amp; Application Development</option>
+            <option value="Quality Assurance &amp; Software Testing">Quality Assurance &amp; Software Testing</option>
+            <option value="Data, Analytics &amp; Artificial Intelligence">Data, Analytics &amp; Artificial Intelligence</option>
+            <option value="Cybersecurity &amp; Information Risk">Cybersecurity &amp; Information Risk</option>
+            <option value="Cloud, DevOps &amp; Infrastructure">Cloud, DevOps &amp; Infrastructure</option>
+            <option value="Networking &amp; Telecommunications">Networking &amp; Telecommunications</option>
+            <option value="IT Support &amp; Hardware Operations">IT Support &amp; Hardware Operations</option>
+            <option value="Business Analysis, Product &amp; Project Management">Business Analysis, Product &amp; Project Management</option>
+            <option value="Enterprise Systems &amp; Business Applications">Enterprise Systems &amp; Business Applications</option>
+            <option value="UI/UX, Design &amp; Digital Media">UI/UX, Design &amp; Digital Media</option>
+            <option value="Digital Marketing &amp; E-Commerce">Digital Marketing &amp; E-Commerce</option>
+            <option value="Engineering, Robotics &amp; Emerging Technology">Engineering, Robotics &amp; Emerging Technology</option>
+            <option value="IT Leadership &amp; Technology Sales">IT Leadership &amp; Technology Sales</option>
+            <option value="Fintech &amp; Financial Technology">Fintech &amp; Financial Technology</option>
+            <option value="Data Centres &amp; Critical Infrastructure">Data Centres &amp; Critical Infrastructure</option>
+            <option value="Industrial Technology, Mining &amp; Manufacturing">Industrial Technology, Mining &amp; Manufacturing</option>
+            <option value="Geospatial Technology &amp; Geographic Information Systems">Geospatial Technology &amp; Geographic Information Systems</option>
+            <option value="Healthcare, Medical &amp; Biotechnology Technology">Healthcare, Medical &amp; Biotechnology Technology</option>
+            <option value="Education Technology &amp; E-Learning">Education Technology &amp; E-Learning</option>
+            <option value="Hardware, Electronics &amp; Semiconductor Technology">Hardware, Electronics &amp; Semiconductor Technology</option>
+            <option value="IT Governance, Service Management &amp; Compliance">IT Governance, Service Management &amp; Compliance</option>
+            <option value="Broadcasting, Gaming &amp; Entertainment Technology">Broadcasting, Gaming &amp; Entertainment Technology</option>
+            <option value="Emerging &amp; Specialised Computing Careers">Emerging &amp; Specialised Computing Careers</option>
+          </select>
+          <svg class="w-4 h-4 text-coursera-inkSecondary pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        <button
+          id="resetDegreeFiltersBtn"
+          type="button"
+          data-action-click="action14"
+          class="text-sm font-semibold text-coursera-blue hover:bg-coursera-iceSelected border border-coursera-borderStrong rounded-full px-4 py-2 transition-colors"
+        >
+          Clear filters
+        </button>
+      </div>
+      <p id="degreeCount" class="mt-3 text-sm text-coursera-muted" aria-live="polite"></p>
+
+      <!-- University Qualifications -->
+      <div id="degreeListContainer" class="mt-8 space-y-5"></div>
+
+      <!-- Pagination Strip -->
+      <nav id="degreePagination" aria-label="Catalog pagination" class="mt-10 flex items-center justify-center gap-4 sm:gap-6">
+        <button
+          id="degreePrevPage"
+          type="button"
+          data-action-click="action15"
+          aria-label="Previous page"
+          class="p-2 text-coursera-muted hover:text-coursera-ink transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <div id="paginationNumbers" class="flex items-center gap-4 sm:gap-6"></div>
+
+        <button
+          id="degreeNextPage"
+          type="button"
+          data-action-click="action16"
+          aria-label="Next page"
+          class="p-2 text-coursera-muted hover:text-coursera-ink transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Browse University Qualifications by Field -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-10">
+      <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight">
+        Browse university qualifications by field
+      </h2>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          data-action-click="action19"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm font-medium text-coursera-ink transition-colors"
+        >
+          IT Support &amp; Hardware Operations
+        </button>
+        <button
+          type="button"
+          data-action-click="action20"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm font-medium text-coursera-ink transition-colors"
+        >
+          Software &amp; Application Development
+        </button>
+        <button
+          type="button"
+          data-action-click="action21"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm font-medium text-coursera-ink transition-colors"
+        >
+          Data, Analytics &amp; Artificial Intelligence
+        </button>
+        <button
+          type="button"
+          data-action-click="action22"
+          class="text-left bg-coursera-iceBg hover:bg-coursera-slateBg border border-coursera-border rounded-md px-5 py-4 text-sm font-medium text-coursera-ink transition-colors"
+        >
+          Networking &amp; Telecommunications
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: CAREER ROLE PAGE                                              -->
+  <!-- ===================================================================== -->
+  <section id="view-role" class="hidden">
+    <div id="careerListView" class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <button type="button" data-action-click="action7" class="inline-flex items-center gap-2 text-sm font-semibold text-coursera-blue hover:underline">
+        <span aria-hidden="true">&larr;</span> Home
+      </button>
+      <h1 class="mt-5 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Explore Tech Careers</h1>
+      <p class="mt-2 max-w-3xl text-sm sm:text-base text-coursera-muted leading-relaxed">
+        Browse software and technology careers, learn what each role does, and compare university, college, and bootcamp pathways.
+      </p>
+      <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
+        <label for="careerSearchInput" class="sr-only">Search tech careers</label>
+        <input
+          id="careerSearchInput"
+          type="search"
+          placeholder="Search careers..."
+          class="w-full sm:max-w-md rounded-lg border border-coursera-borderStrong px-4 py-3 text-sm text-coursera-ink focus:outline-none focus:border-coursera-blue"
+        />
+        <label for="careerFieldFilter" class="sr-only">Filter careers by tech field</label>
+        <select
+          id="careerFieldFilter"
+          data-action-change="action92"
+          aria-label="Filter careers by tech field"
+          class="w-full sm:max-w-md rounded-lg border border-coursera-borderStrong bg-white px-4 py-3 text-sm text-coursera-ink focus:outline-none focus:border-coursera-blue"
+        >
+          <option value="all">Tech Field</option>
+        </select>
+        <span id="careerRoleCount" class="text-sm text-coursera-muted" aria-live="polite"></span>
+      </div>
+      <div id="careerRoleGrid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="careerLoadMoreWrapper" class="mt-6 text-center"></div>
+    </div>
+    <div id="careerDetailView" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div id="careerDetailContent"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: CAREER LESSON PLACEHOLDER                                     -->
+  <!-- ===================================================================== -->
+  <section id="view-lessons" class="hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div id="careerLessonContent"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 4: EXPLORE CATEGORIES CATALOG                                    -->
+  <!-- ===================================================================== -->
+  <section id="view-categories" class="hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm text-coursera-muted">
+        <button type="button" data-action-click="action7" class="hover:text-coursera-blue flex items-center" aria-label="Home">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+        </button>
+        <span>&gt;</span>
+        <span class="text-coursera-ink font-medium">Categories</span>
+      </nav>
+
+      <h1 class="mt-5 text-2xl sm:text-3xl font-bold text-coursera-ink tracking-tight">
+        Explore Categories
+      </h1>
+
+      <div id="categoryPillsContainer" class="mt-5 flex flex-wrap gap-2.5"></div>
+
+      <div class="mt-7 bg-coursera-slateBg border border-coursera-border rounded-xl px-5 py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="text-coursera-blue shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </span>
+          <p class="text-sm text-coursera-ink">
+            Not sure which category matches your goals? Ask Try-Tech Coach for guidance.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-action-click="action9"
+          class="shrink-0 text-sm font-semibold text-coursera-blue hover:underline"
+        >
+          Ask Coach
+        </button>
+      </div>
+
+      <div class="mt-9">
+        <h2 class="text-xl sm:text-2xl font-bold text-coursera-ink tracking-tight">
+          Most popular
+        </h2>
+
+        <div id="popularFilterBar" class="mt-4 flex flex-wrap items-center gap-2"></div>
+
+        <div id="popularCoursesGrid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 4: AI CHATBOT ASSISTANT VIEW                                     -->
+  <!-- ===================================================================== -->
+  <section id="view-ai" class="hidden">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col min-h-[calc(100vh-3.5rem)]">
+      <div class="py-4 flex items-center justify-between border-b border-coursera-border">
+        <div class="flex items-center gap-2 text-coursera-blue">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+          </svg>
+          <span class="text-sm font-semibold text-coursera-ink">Try-Tech Coach</span>
+        </div>
+        <button
+          type="button"
+          data-action-click="action27"
+          aria-label="Close Try-Tech Coach"
+          class="p-1.5 text-coursera-inkSecondary hover:text-coursera-ink rounded-lg hover:bg-coursera-slateBg"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="chatThreadContainer" class="flex-1 py-6 space-y-6 overflow-y-auto">
+        <div class="space-y-4">
+          <p id="aiGreetingText" class="text-base text-coursera-ink leading-relaxed">
+            Hi! I'm Try-Tech Coach, your personal learning guide. Ask me about learning tracks, university preparation, or tech careers. What would you like to explore today?
+          </p>
+
+          <div class="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              data-action-click="action28"
+              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
+            >
+              Business IT at University of Johannesburg
+            </button>
+            <button
+              type="button"
+              data-action-click="action29"
+              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
+            >
+              Learning on a phone without a laptop
+            </button>
+            <button
+              type="button"
+              data-action-click="action30"
+              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
+            >
+              IT careers besides programming
+            </button>
+            <button
+              type="button"
+              data-action-click="action31"
+              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
+            >
+              Practising before first year
+            </button>
+          </div>
+
+          <div class="flex items-center gap-4 pt-1 text-coursera-inkSecondary">
+            <button
+              type="button"
+              data-action-click="action33"
+              aria-label="Copy response"
+              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="11" height="11" rx="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-action-click="action34"
+              aria-label="Helpful response"
+              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-action-click="action35"
+              aria-label="Unhelpful response"
+              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-center pb-3">
+        <button
+          type="button"
+          data-action-click="action36"
+          aria-label="Scroll to bottom"
+          class="w-9 h-9 rounded-full bg-white border border-coursera-border shadow-md flex items-center justify-center text-coursera-ink hover:bg-coursera-slateBg transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="pb-5 bg-white">
+        <form data-action-submit="action37" class="bg-coursera-slateBg rounded-xl px-4 py-2.5 flex items-center gap-3">
+          <input
+            id="aiPromptInput"
+              aria-label="Ask Try-Tech Coach"
+            type="text"
+            data-action-input="action38"
+            placeholder="Ask anything..."
+            class="w-full bg-transparent text-sm sm:text-base text-coursera-ink placeholder-coursera-muted focus:outline-none"
+          />
+          <button
+            id="aiSendBtn"
+            type="submit"
+            disabled
+            aria-label="Send message"
+            class="w-8 h-8 rounded-lg bg-slate-300 text-white flex items-center justify-center shrink-0 transition-colors disabled:cursor-not-allowed"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+            </svg>
+          </button>
+        </form>
+        <p class="mt-2.5 text-center text-xs text-coursera-muted">
+          Try-Tech Coach gives short answers from information inside the app, so it can be wrong. Review <a href="#privacy" data-action-click="action39" class="underline text-coursera-ink">Try-Tech's Privacy Notice</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 5: 1ST YEAR PREP GUIDE (UNIVERSITY COURSES & AI FILTERING)      -->
+  <!-- ===================================================================== -->
+  <section id="view-prep" class="hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm text-coursera-muted">
+        <button type="button" data-action-click="action7" class="hover:text-coursera-blue flex items-center" aria-label="Home">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+        </button>
+        <span>&gt;</span>
+        <button type="button" data-action-click="action40" class="hover:text-coursera-blue">1st Year Prep Guide</button>
+        <span id="prepBreadcrumbSep" class="hidden">&gt;</span>
+        <span id="prepBreadcrumbCurrent" class="hidden text-coursera-ink font-medium"></span>
+      </nav>
+
+      <div id="prepCoursesListSection" class="mt-5">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-coursera-ink tracking-tight">
+            1st Year Prep Guide
+          </h1>
+          <p class="mt-2 text-sm sm:text-base text-coursera-muted max-w-2xl">
+            Browse university and college qualifications linked to tech career pathways. Finished first year? Open your qualification and add your notes. For now they are saved on this device only.
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <label for="prepCourseSearch" class="sr-only">Search university and college courses</label>
+          <input
+            id="prepCourseSearch"
+            type="search"
+            data-action-input="action94"
+            placeholder="Search by course, institution, or tech career"
+            class="w-full sm:max-w-md bg-white border border-coursera-borderStrong rounded-lg px-3.5 py-2.5 text-sm text-coursera-ink placeholder-coursera-muted focus:outline-none focus:border-coursera-blue"
+          />
+          <p id="prepCoursesCount" class="text-xs text-coursera-muted" aria-live="polite"></p>
+        </div>
+        <div id="prepCoursesGrid" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div class="mt-5 flex items-center justify-between gap-3">
+          <button id="prepCoursePreviousPage" type="button" data-action-click="action95" disabled class="rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm font-semibold text-coursera-ink disabled:opacity-40">
+            Previous
+          </button>
+          <span id="prepCoursePageStatus" class="text-xs text-coursera-muted"></span>
+          <button id="prepCourseNextPage" type="button" data-action-click="action96" class="rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm font-semibold text-coursera-ink disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <div id="prepCourseContentSection" class="hidden mt-5">
+        <button
+          type="button"
+          data-action-click="action40"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-coursera-blue hover:underline mb-4"
+        >
+          <span>&larr;</span>
+          <span>Back to University &amp; College Courses</span>
+        </button>
+
+        <div id="prepCourseContentBody" class="bg-white border border-coursera-border rounded-xl p-6 sm:p-8"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4-COLUMN FOOTER                                                       -->
+  <!-- ===================================================================== -->
+  <footer id="mainFooter" class="bg-white border-t border-coursera-border mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-8">
+        <div>
+          <h3 class="text-sm font-bold text-coursera-ink">Try-Tech</h3>
+          <ul class="mt-3.5 space-y-2.5 text-sm text-coursera-inkSecondary">
+            <li><button type="button" data-action-click="action12" class="hover:underline text-left">Learning Tracks</button></li>
+            <li><a href="#prep" data-action-click="action46" class="hover:underline">1st Year Prep Guide</a></li>
+            <li><a href="#categories" data-action-click="action47" class="hover:underline">Categories</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-coursera-ink">Community</h3>
+          <ul class="mt-3.5 space-y-2.5 text-sm text-coursera-inkSecondary">
+            <li><a href="#students" data-action-click="action106" class="hover:underline">1st &amp; 2nd Year Students</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-coursera-ink">More</h3>
+          <ul class="mt-3.5 space-y-2.5 text-sm text-coursera-inkSecondary">
+            <li><a href="#terms" data-action-click="action50" class="hover:underline">Terms</a></li>
+            <li><a href="#privacy" data-action-click="action51" class="hover:underline">Privacy</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-coursera-ink">Access</h3>
+          <p class="mt-3.5 text-xs text-coursera-muted leading-relaxed">
+            Free for learners on mobile browsers and low-data connections.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-coursera-border text-xs text-coursera-muted">
+        &copy; 2026 Try-Tech. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LEFT-ALIGNED MULTI-LEVEL NAVIGATION DRAWER                            -->
+  <!-- ===================================================================== -->
+  <div id="navDrawerOverlay" role="dialog" aria-modal="true" aria-label="Navigation menu" data-action-click="action54" class="fixed inset-0 z-50 hidden bg-black/40 overflow-y-auto">
+    <!-- SUB-VIEW A: MAIN DRAWER MENU -->
+    <div id="drawer-main" class="w-full max-w-sm sm:max-w-md min-h-screen bg-white border-r border-coursera-border shadow-xl flex flex-col">
+      <div class="px-5 h-14 flex items-center justify-between border-b border-coursera-border">
+        <span class="try-tech-static-logo try-tech-static-logo--drawer" aria-hidden="true">
+          <svg class="try-tech-static-logo-svg" viewBox="0 0 340 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <rect x="4" y="50" width="34" height="12" fill="#0f172a" />
+            <rect x="16" y="31" width="22" height="12" fill="#2eb5f0" />
+            <rect x="26" y="12" width="28" height="12" fill="#0f172a" />
+            <polygon points="54,12 80,12 80,24 62,24 44,44 44,28" fill="#2eb5f0" />
+            <polygon points="44,48 62,28 62,62 44,62" fill="#0f172a" />
+            <text x="68" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">ry</text>
+            <rect x="130" y="38" width="20" height="9" fill="#0f172a" />
+            <text x="156" y="61" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="60" fill="#124ea6" letter-spacing="-1.5">Tech</text>
+          </svg>
+        </span>
+        <button
+          type="button"
+          data-action-click="action55"
+          aria-label="Close navigation drawer"
+          class="p-2 -mr-2 text-coursera-ink hover:bg-coursera-slateBg rounded-lg"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        data-action-click="action56"
+        class="w-full px-5 py-4 flex items-center justify-between border-b border-coursera-border hover:bg-coursera-iceBg transition-colors text-left"
+      >
+        <div class="flex items-center gap-3">
+          <span id="drawerAvatarInitial" class="w-9 h-9 rounded-full bg-coursera-blue text-white font-semibold text-sm flex items-center justify-center shrink-0">
+            T
+          </span>
+          <div id="drawerUserName" class="text-base font-semibold text-coursera-ink">Learner</div>
+        </div>
+        <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+
+      <div class="divide-y divide-coursera-border border-b border-coursera-border">
+        <button
+          type="button"
+          data-action-click="action62"
+          class="w-full px-5 py-3.5 text-left text-base text-coursera-ink hover:bg-coursera-iceBg"
+        >
+          Explore Tech Tracks
+        </button>
+      </div>
+
+      <div class="py-2 border-b border-coursera-border">
+        <button
+          type="button"
+          data-action-click="action59"
+          class="w-full px-5 py-3.5 flex items-center justify-between text-base text-coursera-ink hover:bg-coursera-iceBg"
+        >
+          <span>1st Year Prep Guide</span>
+          <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-action-click="action60"
+          class="w-full px-5 py-3.5 flex items-center justify-between text-base text-coursera-ink hover:bg-coursera-iceBg"
+        >
+          <span>Edit name</span>
+          <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-action-click="action61"
+          class="w-full px-5 py-3.5 flex items-center justify-between text-base text-coursera-ink hover:bg-coursera-iceBg"
+        >
+          <span>Trending skills</span>
+          <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-action-click="action63"
+          class="w-full px-5 py-3.5 flex items-center justify-between text-base text-coursera-ink hover:bg-coursera-iceBg"
+        >
+          <span>University Qualifications</span>
+          <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SEARCH & QUICK-ACCESS OVERLAY                                         -->
+  <!-- ===================================================================== -->
+  <div id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search Try-Tech" class="fixed inset-0 z-50 hidden bg-white overflow-y-auto">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      <div class="flex items-center gap-4">
+        <div class="flex-1 bg-coursera-slateBg rounded-xl px-4 py-3 flex items-center gap-3">
+          <svg class="w-5 h-5 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="overlaySearchInput"
+            aria-label="Search Try-Tech"
+            type="search"
+            data-action-input="action70"
+            placeholder="What do you want to learn?"
+            class="w-full bg-transparent text-sm sm:text-base text-coursera-ink placeholder-coursera-muted focus:outline-none"
+          />
+          <button
+            id="clearSearchTextBtn"
+            type="button"
+            data-action-click="action71"
+            class="hidden text-xs font-medium text-coursera-muted hover:text-coursera-ink"
+          >
+            Clear
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-action-click="action72"
+          class="text-sm sm:text-base font-semibold text-coursera-blue hover:text-coursera-blueDark px-1 py-2 shrink-0 focus:outline-none"
+        >
+          Close
+        </button>
+      </div>
+
+      <div id="liveSearchResultsSection" class="hidden mt-6">
+        <h2 id="liveSearchHeading" class="text-sm font-bold text-coursera-ink">Search results</h2>
+        <div id="liveSearchResultsGrid" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="mt-7">
+        <h2 class="text-sm sm:text-base font-bold text-coursera-ink">Trending on Try-Tech</h2>
+        <div id="trendingPillsRow" class="mt-3 flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NON-INTRUSIVE TOAST NOTIFICATION                                      -->
+  <!-- ===================================================================== -->
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 hidden bg-coursera-ink text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-lg shadow-md">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- ===================================================================== -->
+  
+  <script src="data/career-roles.js"></script>
+  <script src="app.js?v=28"></script>
+</body>
+</html>

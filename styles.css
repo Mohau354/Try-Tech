@@ -1,0 +1,172 @@
+/* Minimalist scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F3F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Smooth elevation hover on catalog items */
+    .degree-row {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .degree-row:hover {
+      background-color: #FFFFFF;
+      border-color: #E5E7EB;
+      box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    }
+    .degree-row:focus-visible {
+      outline: 2px solid #0056D2;
+      outline-offset: 2px;
+    }
+
+    /* Horizontal scroll strip without visible scrollbars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Offline animated Try-Tech splash */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+    .splash-logo {
+      height: 80px;
+      margin-bottom: 18px;
+    }
+    .splash-logo svg {
+      display: block;
+      height: 100%;
+      width: auto;
+      overflow: visible;
+    }
+    .step-1 {
+      opacity: 0;
+      transform: translateX(-16px);
+      animation: slideStep 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+    .step-2 {
+      opacity: 0;
+      transform: translateX(-16px);
+      animation: slideStep 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+    }
+    .step-3 {
+      opacity: 0;
+      transform: translateY(-14px);
+      animation: dropCrown 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.46s forwards;
+    }
+    .stem-bottom {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: riseStem 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.46s forwards;
+    }
+    .wordmark-group {
+      opacity: 0;
+      transform: translateX(12px);
+      animation: revealWord 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+    }
+    .try-tech-static-logo {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+    }
+    .try-tech-static-logo--profile {
+      height: 42px;
+    }
+    .try-tech-static-logo--drawer {
+      height: 32px;
+    }
+    .try-tech-static-logo-svg {
+      display: block;
+      width: auto;
+      height: 100%;
+      overflow: visible;
+    }
+    .try-tech-static-logo-svg--nav {
+      height: 32px;
+    }
+    @keyframes slideStep {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    @keyframes dropCrown {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes riseStem {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes revealWord {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .typing-wrapper {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: #374151;
+      letter-spacing: -0.01em;
+      text-align: center;
+      min-height: 1.6rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .step-1,
+      .step-2,
+      .step-3,
+      .stem-bottom,
+      .wordmark-group {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+      .splash-screen,
+      .degree-row {
+        transition: none;
+      }
+    }
