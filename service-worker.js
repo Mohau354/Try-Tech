@@ -1,5 +1,5 @@
 // Change this name every time you change any app file, so phones download the new version.
-const CACHE_VERSION = 'try-tech-v33';
+const CACHE_VERSION = 'try-tech-v37';
 
 const PRECACHE = [
   './',
@@ -31,7 +31,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('try-tech-') && key !== CACHE_VERSION).map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -42,6 +42,14 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/lib/')) {
+    event.respondWith(caches.open('matcher-files').then((cache) =>
+      cache.match(request).then((hit) => hit || fetch(request).then((response) => {
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      }))));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

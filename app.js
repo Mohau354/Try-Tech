@@ -224,14 +224,12 @@ const TRENDING_KEYWORDS = [
 // 2. APPLICATION STATE
 // -----------------------------------------------------------------------
 let currentMainView = 'degrees';
-let previousMainView = 'degrees';
 let currentDegreePage = 1;
 let selectedCareerRoleId = null;
 const DEGREES_PER_PAGE = 20;
 const CAREERS_PER_PAGE = 10;
 let currentCareerPage = 1;
 let showAllFaqs = false;
-let lastAssistantMessage = "Hi! I'm Try-Tech Coach, your personal learning guide.";
 
 // -----------------------------------------------------------------------
 // 3. VIEW NAVIGATION & DRAWER CONTROLS
@@ -281,7 +279,7 @@ function renderRoute() {
     if (course) openPrepCourseContent(course.id);
     else navigateToView('prep', false);
   } else {
-    const known = ['degrees', 'universities', 'ai'];
+    const known = ['degrees', 'universities'];
     navigateToView(known.includes(view) ? view : 'degrees', false);
   }
 }
@@ -289,12 +287,9 @@ function renderRoute() {
 function navigateToView(viewName, pushHistory = true, options = {}) {
   const { resetPrepList = true } = options;
   if (pushHistory) setAddress(viewName);
-  if (viewName !== 'ai') {
-    previousMainView = viewName;
-  }
   currentMainView = viewName;
 
-  ['degrees', 'universities', 'role', 'ai', 'prep', 'lessons'].forEach(id => {
+  ['degrees', 'universities', 'role', 'prep', 'lessons'].forEach(id => {
     const el = document.getElementById(`view-${id}`);
     if (el) el.classList.add('hidden');
   });
@@ -308,30 +303,11 @@ function navigateToView(viewName, pushHistory = true, options = {}) {
 
   const footer = document.getElementById('mainFooter');
   if (footer) {
-    footer.classList.toggle('hidden', viewName === 'ai');
-  }
-
-  const headerAiBtn = document.getElementById('headerAiBtn');
-  if (headerAiBtn) {
-    if (viewName === 'ai') {
-      headerAiBtn.classList.remove('text-coursera-blue', 'hover:bg-coursera-slateBg');
-      headerAiBtn.classList.add('bg-coursera-blue', 'text-white');
-    } else {
-      headerAiBtn.classList.add('text-coursera-blue', 'hover:bg-coursera-slateBg');
-      headerAiBtn.classList.remove('bg-coursera-blue', 'text-white');
-    }
+    footer.classList.remove('hidden');
   }
 
   syncBodyScrollLock();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function toggleAiView() {
-  if (currentMainView === 'ai') {
-    navigateToView(previousMainView || 'degrees');
-  } else {
-    navigateToView('ai');
-  }
 }
 
 document.getElementById('openDrawerBtn')?.addEventListener('click', () => openDrawer());
@@ -804,6 +780,143 @@ function databaseRequest(path, body) {
   return fetch(`${SUPABASE_URL}/rest/v1/${path}`, options);
 }
 
+// -----------------------------------------------------------------------
+// MATCHING TOOL: finds answers that mean the same thing (all-MiniLM-L6-v2).
+// -----------------------------------------------------------------------
+// The engine files (version 3.7.5) are kept in the project's lib folder.
+const MATCHER_FOLDER = new URL('./lib/', document.baseURI).href;
+const MATCHER_MODEL = 'Xenova/all-MiniLM-L6-v2';
+const MATCHER_READY_KEY = 'try_tech_matcher_ready_v1';
+// How alike two answers must be (0 to 1). Change these after testing with real answers.
+const MATCH_LEVELS = { module_name: 0.72, textbook: 0.85, focus: 0.66, tools: 0.9 };
+let matcherPromise = null;
+
+function loadMatcher() {
+  if (!matcherPromise) {
+    matcherPromise = (async () => {
+      const library = await import(`${MATCHER_FOLDER}transformers.min.js`);
+      library.env.backends.onnx.wasm.wasmPaths = MATCHER_FOLDER;
+      const extract = await library.pipeline('feature-extraction', MATCHER_MODEL, { dtype: 'q8' });
+      writeStored(MATCHER_READY_KEY, true);
+      return async texts => (await extract(texts.map(text => text.toLowerCase()), { pooling: 'mean', normalize: true })).tolist();
+    })().catch(error => {
+      matcherPromise = null;
+      throw error;
+    });
+  }
+  return matcherPromise;
+}
+
+// "Programming 1" and "Programming 2" are different modules.
+function levelTag(text) {
+  return (normalizeContributionText(text).match(/\d+|\b(?:i|ii|iii|iv)\b/g) || [])
+    .map(part => ({ i: '1', ii: '2', iii: '3', iv: '4' }[part] || part))
+    .join('.');
+}
+
+// Gives each waiting answer the same group as a saved answer that means the same.
+async function matchAnswers(queue) {
+  const embed = await loadMatcher();
+  for (const qualificationId of new Set(queue.filter(row => !row.matched).map(row => row.qualification_id))) {
+    const response = await databaseRequest(`answers?select=*&qualification_id=eq.${encodeURIComponent(qualificationId)}&order=created_at`);
+    if (!response.ok) throw new Error(`Database answered ${response.status}`);
+    const saved = await response.json();
+    const waiting = queue.filter(row => !row.matched && row.qualification_id === qualificationId);
+
+    const findSame = async (row, candidates) => {
+      const exact = candidates.find(item => normalizeContributionText(item.value_text) === normalizeContributionText(row.value_text));
+      if (exact) return exact;
+      const usable = candidates.filter(item => row.field !== 'module_name' || levelTag(item.value_text) === levelTag(row.value_text));
+      if (!usable.length) return null;
+      const [mine, ...others] = await embed([row.value_text, ...usable.map(item => item.value_text)]);
+      let best = null;
+      let bestScore = MATCH_LEVELS[row.field];
+      others.forEach((other, index) => {
+        const score = other.reduce((sum, value, i) => sum + value * mine[i], 0);
+        if (score >= bestScore) {
+          best = usable[index];
+          bestScore = score;
+        }
+      });
+      return best;
+    };
+
+    // Modules first, because the other answers belong to a module.
+    const renamed = new Map();
+    const taken = new Set();
+    for (const row of waiting.filter(item => item.field === 'module_name')) {
+      const same = await findSame(row, saved.filter(item => item.field === 'module_name' && !taken.has(item.module_key)));
+      const key = same ? same.module_key : row.module_key;
+      renamed.set(row.module_key, key);
+      taken.add(key);
+    }
+    for (const row of waiting) {
+      if (row.field === 'hardest' || row.field === 'prepare_first') {
+        row.group_key = renamed.get(row.group_key) || row.group_key;
+      } else {
+        row.module_key = renamed.get(row.module_key) || row.module_key;
+        if (row.field === 'module_name') {
+          row.group_key = row.module_key;
+        } else {
+          const same = await findSame(row, saved.filter(item => item.field === row.field && item.module_key === row.module_key));
+          if (same) row.group_key = same.group_key;
+        }
+      }
+      row.matched = true;
+    }
+  }
+  return queue;
+}
+
+// Nobody contributes without the matching tool, so ask before downloading it.
+async function startContribution(courseId) {
+  const box = document.getElementById('prepContributionFlow');
+  if (!box) return;
+  if (!navigator.onLine) {
+    showToast('Connect to the internet to contribute.');
+    return;
+  }
+  if (!document.getElementById('prepAdultCheck')?.checked) {
+    showToast('Tick "I am 18 or older" to contribute.');
+    return;
+  }
+  if (readStored(MATCHER_READY_KEY, false)) {
+    await downloadAndContinue(courseId);
+    return;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="mt-5 rounded-xl border border-coursera-border p-5">
+      <h2 class="text-lg font-bold text-coursera-ink">One download before you contribute</h2>
+      <p class="mt-2 text-sm text-coursera-inkSecondary">Try-Tech needs a free matching tool (up to about 45 MB). It compares your answers with other students' answers, so the same thing doesn't appear twice and the most agreed answer shows. It runs on your device, is downloaded once and uses your data.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" data-action-click="action121" data-action-value="${escapeHtml(courseId)}" class="rounded-lg bg-coursera-blue px-4 py-2 text-sm font-semibold text-white">Download and continue</button>
+        <button type="button" data-action-click="action122" class="rounded-lg border border-coursera-borderStrong px-4 py-2 text-sm font-semibold text-coursera-ink">Not now</button>
+      </div>
+    </div>
+  `;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function downloadAndContinue(courseId) {
+  const box = document.getElementById('prepContributionFlow');
+  if (!box) return;
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="mt-5 text-sm text-coursera-muted" role="status">Getting the matching tool ready. Please keep this page open.</p>';
+  try {
+    await loadMatcher();
+  } catch (error) {
+    console.error('Could not load the matching tool.', error);
+    box.innerHTML = '<p class="mt-5 text-sm text-coursera-muted" role="alert">The download did not finish, so you cannot contribute yet. Check your connection and tap Contribute to try again.</p>';
+    const reason = document.createElement('p');
+    reason.className = 'mt-2 text-xs text-coursera-muted';
+    reason.textContent = `Reason: ${error?.message || error}`;
+    box.appendChild(reason);
+    return;
+  }
+  if (document.getElementById('prepContributionFlow') === box) openPrepContribution(courseId);
+}
+
 function buildContributionRows(course, draft) {
   const base = { qualification_id: getQualificationId(course), contributor_id: getDeviceId() };
   const rows = [];
@@ -844,8 +957,14 @@ function sendOutbox() {
     while (queue.length && navigator.onLine) {
       let response;
       try {
-        response = await databaseRequest('contributions', queue[0]);
+        if (!queue[0].matched) {
+          await matchAnswers(queue);
+          writeStored(OUTBOX_KEY, queue);
+        }
+        const { matched, ...row } = queue[0];
+        response = await databaseRequest('contributions', row);
       } catch (error) {
+        console.error('Could not send yet.', error);
         break;
       }
       if (response.ok) result.sent += 1;
@@ -896,7 +1015,6 @@ function renderSharedNotes(course, rows, updated, failed) {
     return `${header}${problem}<p class="mt-3 text-sm text-coursera-muted">${when ? 'No student contributions yet.' : 'Connect to the internet to load student notes.'}</p>`;
   }
 
-  const report = row => `<button type="button" data-action-click="action120" data-action-value="${escapeHtml(row.id)}" class="ml-2 text-xs text-coursera-muted underline">Report</button>`;
   const modules = new Map();
   for (const row of list) {
     if (!['module_name', 'textbook', 'focus'].includes(row.field)) continue;
@@ -904,35 +1022,23 @@ function renderSharedNotes(course, rows, updated, failed) {
     if (row.field === 'module_name') {
       module.name = row.value_text;
       module.semester = row.semester;
-      module.report = report(row);
     } else {
       const label = row.field === 'textbook' ? 'Textbook' : 'Focus';
-      module.details.push(`<li>${label}: ${escapeHtml(row.value_text)}${report(row)}</li>`);
+      module.details.push(`<li>${label}: ${escapeHtml(row.value_text)}</li>`);
     }
     modules.set(row.module_key, module);
   }
   const moduleList = Array.from(modules.values())
     .sort((a, b) => (a.semester || 3) - (b.semester || 3))
-    .map(module => `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}${module.semester ? ` <span class="font-normal text-coursera-muted">(Semester ${Number(module.semester)})</span>` : ''}${module.report || ''}</h4><ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${module.details.join('')}</ul></li>`)
+    .map(module => `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}${module.semester ? ` <span class="font-normal text-coursera-muted">(Semester ${Number(module.semester)})</span>` : ''}</h4><ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${module.details.join('')}</ul></li>`)
     .join('');
   const labels = { hardest: 'Often challenging', prepare_first: 'Suggested to prepare first', tools: 'Tools used' };
   const summary = list
     .filter(row => labels[row.field])
-    .map(row => `<p class="mt-2 text-sm"><strong>${labels[row.field]}:</strong> ${escapeHtml(row.value_text)}${report(row)}</p>`)
+    .map(row => `<p class="mt-2 text-sm"><strong>${labels[row.field]}:</strong> ${escapeHtml(row.value_text)}</p>`)
     .join('');
   const count = Number(list[0].contributors);
   return `${header}${problem}<p class="mt-2 text-xs text-coursera-muted">Based on ${count} ${count === 1 ? 'student' : 'students'}. Last updated: ${escapeHtml(new Date(when).toLocaleDateString('en-ZA'))}</p><ul class="mt-3 space-y-3">${moduleList}</ul>${summary}`;
-}
-
-async function reportContribution(id) {
-  try {
-    const response = await databaseRequest('reports', { contribution_id: id, reporter_id: getDeviceId() });
-    if (response.ok) showToast('Thank you. This answer was reported.');
-    else if (response.status === 409) showToast('You already reported this answer.');
-    else showToast('Could not send the report. Try again later.');
-  } catch (error) {
-    showToast('Connect to the internet to report.');
-  }
 }
 
 function updateContributeButton() {
@@ -1054,14 +1160,6 @@ function renderPrepContributionStep() {
 function openPrepContribution(courseId) {
   const course = PREP_COURSES_DATA.find(item => item.id === courseId);
   if (!course) return;
-  if (!navigator.onLine) {
-    showToast('Connect to the internet to contribute.');
-    return;
-  }
-  if (!document.getElementById('prepAdultCheck')?.checked) {
-    showToast('Tick "I am 18 or older" to contribute.');
-    return;
-  }
   activePrepContributionCourse = course;
   prepContributionDraft = {
     qualification: course.title,
@@ -1510,155 +1608,6 @@ function handleOverlaySearchInput() {
 }
 
 // -----------------------------------------------------------------------
-// 8. AI ASSISTANT CHAT LOGIC
-// -----------------------------------------------------------------------
-function updateAiSendButtonState() {
-  const input = document.getElementById('aiPromptInput');
-  const btn = document.getElementById('aiSendBtn');
-  if (!input || !btn) return;
-  const hasText = input.value.trim().length > 0;
-
-  btn.disabled = !hasText;
-  if (hasText) {
-    btn.classList.remove('bg-slate-300');
-    btn.classList.add('bg-coursera-blue', 'hover:bg-coursera-blueDark');
-  } else {
-    btn.classList.add('bg-slate-300');
-    btn.classList.remove('bg-coursera-blue', 'hover:bg-coursera-blueDark');
-  }
-}
-
-function handleChatSubmit(event) {
-  event.preventDefault();
-  const input = document.getElementById('aiPromptInput');
-  if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  updateAiSendButtonState();
-  sendChatPrompt(text);
-}
-
-function sendChatPrompt(promptText) {
-  const thread = document.getElementById('chatThreadContainer');
-  if (!thread) return;
-
-  const userNode = document.createElement('div');
-  userNode.className = 'flex justify-end';
-  userNode.innerHTML = `
-    <div class="bg-coursera-slateBg text-coursera-ink text-sm sm:text-base rounded-xl px-4 py-3 max-w-md">
-      ${escapeHtml(promptText)}
-    </div>
-  `;
-  thread.appendChild(userNode);
-
-  const replyText = generateCoachReply(promptText);
-  appendBotMessageToThread(replyText);
-}
-
-function appendBotMessageToThread(textContent) {
-  const thread = document.getElementById('chatThreadContainer');
-  if (!thread) return;
-  lastAssistantMessage = String(textContent || '').replace(/\s+/g, ' ').trim();
-
-  const botNode = document.createElement('div');
-  botNode.className = 'space-y-3';
-  botNode.innerHTML = `
-    <p class="text-base text-coursera-ink leading-relaxed">${escapeHtml(lastAssistantMessage)}</p>
-    <div class="flex items-center gap-4 text-coursera-inkSecondary">
-      <button type="button" data-action-click="action33" data-copy-text="${escapeHtml(lastAssistantMessage)}" aria-label="Copy response" class="p-1.5 hover:text-coursera-ink rounded">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <rect x="9" y="9" width="11" height="11" rx="2" />
-          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-        </svg>
-      </button>
-      <button type="button" data-action-click="action34" aria-label="Helpful" class="p-1.5 hover:text-coursera-ink rounded">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
-        </svg>
-      </button>
-      <button type="button" data-action-click="action35" aria-label="Not helpful" class="p-1.5 hover:text-coursera-ink rounded">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3" />
-        </svg>
-      </button>
-    </div>
-  `;
-  thread.appendChild(botNode);
-  scrollChatToBottom();
-}
-
-function generateCoachReply(prompt) {
-  const lower = prompt.toLowerCase();
-  const asksAboutBusinessIt =
-    (lower.includes('business it') || lower.includes('business information technology')) &&
-    (lower.includes('course') || lower.includes('qualification') || lower.includes('available') || lower.includes('study'));
-  if (asksAboutBusinessIt) {
-    if (!CAREER_DATA_OK || !PREP_COURSES_DATA.length) {
-      return 'The career and qualification data is not loaded right now, so I cannot list specific Business IT programmes yet. Check that your career data file loaded, or try again later.';
-    }
-    const matchingCourses = PREP_COURSES_DATA.filter(course =>
-      course.institution.toLowerCase().includes('university of johannesburg') &&
-      (course.title.toLowerCase().includes('business information technology') ||
-      (course.title.toLowerCase().includes('bcom') && course.title.toLowerCase().includes('information systems')))
-    ).slice(0, 6);
-    if (matchingCourses.length) {
-      return `At the University of Johannesburg, common relevant options include ${matchingCourses.map(course => course.title).join(', ')}. Open the 1st Year Prep Guide to see institutions and compare the qualification details.`;
-    }
-    return 'I could not find a Business IT qualification for the University of Johannesburg in my list. Check the 1st Year Prep Guide or the university website.';
-  }
-  if (lower.includes('phone') || lower.includes('laptop')) {
-    return 'You can start right on your phone! Digital basics, spreadsheets, business & systems concepts, and introductory web notes can all be read on a phone using minimal data.';
-  }
-  if (lower.includes('careers') || lower.includes('programming')) {
-    return 'Tech includes roles beyond programming—such as IT support, networking, cybersecurity, data analysis, business/systems analysis, UI/UX design, and software testing.';
-  }
-  if (lower.includes('first year') || lower.includes('february')) {
-    return 'Before your first year starts, practise organizing files, working with documents and spreadsheets, and learning basic logic so lectures feel familiar.';
-  }
-  if (lower.includes('certificate') || lower.includes('accredited')) {
-    return 'No. Try-Tech is a free guide and practice space. It does not give accredited qualifications.';
-  }
-  return 'I can help you explore learning tracks, prepare for first year at university, or discover tech career paths. What would you like to check next?';
-}
-
-function scrollChatToBottom() {
-  const thread = document.getElementById('chatThreadContainer');
-  thread?.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
-}
-
-function copyAssistantReply(element) {
-  const text = element?.dataset.copyText || lastAssistantMessage;
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    navigator.clipboard.writeText(text)
-      .then(() => showToast('Response copied to clipboard'))
-      .catch(() => fallbackCopyText(text));
-  } else {
-    fallbackCopyText(text);
-  }
-}
-
-function fallbackCopyText(text) {
-  const temp = document.createElement('textarea');
-  temp.value = text;
-  temp.setAttribute('readonly', '');
-  temp.style.position = 'fixed';
-  temp.style.opacity = '0';
-  document.body.appendChild(temp);
-  try {
-    temp.focus();
-    temp.select();
-    document.execCommand('copy');
-    showToast('Response copied to clipboard');
-  } catch (error) {
-    console.error('Could not copy response.', error);
-    showToast('Could not copy response');
-  } finally {
-    temp.remove();
-  }
-}
-
-// -----------------------------------------------------------------------
 // 9. ONBOARDING, LETTER AVATARS, CALENDAR PICKER & TOAST UTILITIES
 // -----------------------------------------------------------------------
 const LEARNER_STORAGE_KEY = 'try_tech_learner_profile_v1';
@@ -1695,23 +1644,15 @@ function getSavedLearnerProfile() {
 function applyLearnerProfileToUI(profile) {
   if (!profile || !profile.name) return;
   const cleanName = profile.name.trim();
-  const firstName = cleanName.split(/\s+/)[0] || cleanName;
   const initial = cleanName.charAt(0).toUpperCase() || 'T';
 
   const drawerNameEl = document.getElementById('drawerUserName');
   const drawerInitialEl = document.getElementById('drawerAvatarInitial');
-  const aiGreetingEl = document.getElementById('aiGreetingText');
 
   if (drawerNameEl) drawerNameEl.textContent = cleanName;
   if (drawerInitialEl) {
     drawerInitialEl.textContent = initial;
     drawerInitialEl.style.backgroundColor = getAvatarColorForLetter(initial);
-  }
-
-  if (aiGreetingEl) {
-    const updatedGreeting = `Hi ${firstName}! I'm Try-Tech Coach, your personal learning guide. Ask me about learning tracks, university preparation, or tech careers. What would you like to explore today?`;
-    aiGreetingEl.textContent = updatedGreeting;
-    lastAssistantMessage = updatedGreeting;
   }
 }
 
@@ -1936,7 +1877,6 @@ function showLegalNotice(title, text) {
 const PAGE_EVENT_ACTIONS = Object.freeze({
   action0: function (event) { completeLearnerOnboarding(event); },
   action7: function () { navigateToView('degrees'); },
-  action9: function () { toggleAiView(); },
   action11: function () { openSearchOverlay(); },
   action12: function () { openCareerExplorer(); },
   action13: function () { applyDegreeFilters(); },
@@ -1949,17 +1889,6 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action21: function () { quickFilterByField('Data, Analytics & Artificial Intelligence'); },
   action22: function () { quickFilterByField('Networking & Telecommunications'); },
   action23: function () { toggleAllFaqs(); },
-  action27: function () { navigateToView(previousMainView || 'degrees'); },
-  action28: function () { sendChatPrompt('What courses are available in Business IT at University of Johannesburg?'); },
-  action29: function () { sendChatPrompt('I only have a phone and no laptop. What can I learn first?'); },
-  action30: function () { sendChatPrompt('What IT careers exist besides programming?'); },
-  action31: function () { sendChatPrompt('What should I practise before first year at university?'); },
-  action33: function (event, element) { copyAssistantReply(element); },
-  action34: function () { showToast('Thanks for your feedback!'); },
-  action35: function () { showToast('Feedback recorded. We will improve this answer.'); },
-  action36: function () { scrollChatToBottom(); },
-  action37: function (event) { handleChatSubmit(event); },
-  action38: function () { updateAiSendButtonState(); },
   action39: function (event) {
     event.preventDefault();
     showLegalNotice('Try-Tech Privacy Notice', 'Try-Tech saves only the first name entered during onboarding on this device. First-year notes you contribute are sent to a shared database that other learners can read, with a random device ID and without your name. No account or date of birth is required.');
@@ -1993,7 +1922,9 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action72: function () { closeSearchOverlay(); },
   action77: function (event, element) { changeDegreePage(Number(element.dataset.actionValue)); },
   action78: function (event, element) { openPrepCourseContent(element.dataset.actionValue); },
-  action97: function (event, element) { openPrepContribution(element.dataset.actionValue); },
+  action97: function (event, element) { startContribution(element.dataset.actionValue); },
+  action121: function (event, element) { downloadAndContinue(element.dataset.actionValue); },
+  action122: function () { cancelPrepContribution(); },
   action98: function (event, element) { updateContributionModuleCount(element); },
   action99: function (event, element) { updateContributionModuleName(element); },
   action100: function () { advancePrepContribution(false); },
@@ -2020,7 +1951,6 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
     openPrepCourseContent(element.dataset.actionValue);
   },
   action106: function (event) { event.preventDefault(); navigateToView('prep'); },
-  action120: function (event, element) { reportContribution(element.dataset.actionValue); },
   action104: function () {
     changeCareerPage(-1);
   },

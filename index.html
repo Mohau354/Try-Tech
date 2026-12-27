@@ -126,20 +126,8 @@
         </button>
       </div>
 
-      <!-- Right: Utility Icons (Try-Tech Coach, Search) -->
+      <!-- Right: Utility Icons (Search) -->
       <div class="flex items-center gap-1 sm:gap-2">
-        <button
-          id="headerAiBtn"
-          type="button"
-          data-action-click="action9"
-          aria-label="Open Try-Tech Assistant"
-          class="p-2 rounded-lg text-coursera-blue hover:bg-coursera-slateBg transition-colors"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
-            <path d="M19 3L19.8 5.2L22 6L19.8 6.8L19 9L18.2 6.8L16 6L18.2 5.2L19 3Z" opacity="0.85" />
-          </svg>
-        </button>
 
         <button
           type="button"
@@ -429,146 +417,7 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- VIEW 4: AI CHATBOT ASSISTANT VIEW                                     -->
-  <!-- ===================================================================== -->
-  <section id="view-ai" class="hidden">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col min-h-[calc(100vh-3.5rem)]">
-      <div class="py-4 flex items-center justify-between border-b border-coursera-border">
-        <div class="flex items-center gap-2 text-coursera-blue">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
-          </svg>
-          <span class="text-sm font-semibold text-coursera-ink">Try-Tech Coach</span>
-        </div>
-        <button
-          type="button"
-          data-action-click="action27"
-          aria-label="Close Try-Tech Coach"
-          class="p-1.5 text-coursera-inkSecondary hover:text-coursera-ink rounded-lg hover:bg-coursera-slateBg"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div id="chatThreadContainer" class="flex-1 py-6 space-y-6 overflow-y-auto">
-        <div class="space-y-4">
-          <p id="aiGreetingText" class="text-base text-coursera-ink leading-relaxed">
-            Hi! I'm Try-Tech Coach, your personal learning guide. Ask me about learning tracks, university preparation, or tech careers. What would you like to explore today?
-          </p>
-
-          <div class="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              data-action-click="action28"
-              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
-            >
-              Business IT at University of Johannesburg
-            </button>
-            <button
-              type="button"
-              data-action-click="action29"
-              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
-            >
-              Learning on a phone without a laptop
-            </button>
-            <button
-              type="button"
-              data-action-click="action30"
-              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
-            >
-              IT careers besides programming
-            </button>
-            <button
-              type="button"
-              data-action-click="action31"
-              class="text-left text-sm text-coursera-ink bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-lg px-3.5 py-2 transition-colors"
-            >
-              Practising before first year
-            </button>
-          </div>
-
-          <div class="flex items-center gap-4 pt-1 text-coursera-inkSecondary">
-            <button
-              type="button"
-              data-action-click="action33"
-              aria-label="Copy response"
-              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              data-action-click="action34"
-              aria-label="Helpful response"
-              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              data-action-click="action35"
-              aria-label="Unhelpful response"
-              class="p-1.5 hover:text-coursera-ink rounded transition-colors"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-center pb-3">
-        <button
-          type="button"
-          data-action-click="action36"
-          aria-label="Scroll to bottom"
-          class="w-9 h-9 rounded-full bg-white border border-coursera-border shadow-md flex items-center justify-center text-coursera-ink hover:bg-coursera-slateBg transition-colors"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="pb-5 bg-white">
-        <form data-action-submit="action37" class="bg-coursera-slateBg rounded-xl px-4 py-2.5 flex items-center gap-3">
-          <input
-            id="aiPromptInput"
-              aria-label="Ask Try-Tech Coach"
-            type="text"
-            data-action-input="action38"
-            placeholder="Ask anything..."
-            class="w-full bg-transparent text-sm sm:text-base text-coursera-ink placeholder-coursera-muted focus:outline-none"
-          />
-          <button
-            id="aiSendBtn"
-            type="submit"
-            disabled
-            aria-label="Send message"
-            class="w-8 h-8 rounded-lg bg-slate-300 text-white flex items-center justify-center shrink-0 transition-colors disabled:cursor-not-allowed"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-            </svg>
-          </button>
-        </form>
-        <p class="mt-2.5 text-center text-xs text-coursera-muted">
-          Try-Tech Coach gives short answers from information inside the app, so it can be wrong. Review <a href="#privacy" data-action-click="action39" class="underline text-coursera-ink">Try-Tech's Privacy Notice</a>.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 5: 1ST YEAR PREP GUIDE (UNIVERSITY COURSES & AI FILTERING)      -->
+  <!-- VIEW 5: 1ST YEAR PREP GUIDE (UNIVERSITY COURSES)      -->
   <!-- ===================================================================== -->
   <section id="view-prep" class="hidden">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
