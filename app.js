@@ -157,7 +157,6 @@ const DEGREES_DATA = PREP_COURSES_DATA
   );
 const PREP_COURSES_PER_PAGE = 30;
 let currentPrepCoursePage = 1;
-const PREP_CONTRIBUTIONS_STORAGE_KEY = 'try_tech_prep_contributions_v1';
 let activePrepContributionCourse = null;
 let prepContributionDraft = null;
 let prepContributionStepIndex = 0;
@@ -210,77 +209,6 @@ const FAQ_DATA = [
     a: 'No. Learners can start exploring right away. Only your name is saved, on your own device.' }
 ];
 
-const CATEGORIES_LIST = [
-  { name: 'Arts and Humanities', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />` },
-  { name: 'Business', icon: `<rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2" />` },
-  { name: 'Computer Science', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />` },
-  { name: 'Data Science', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l4-4 4 3 5-6" />` },
-  { name: 'Health', icon: `<circle cx="12" cy="12" r="9" /><path stroke-linecap="round" d="M12 8v8M8 12h8" />` },
-  { name: 'Information Technology', icon: `<rect x="2" y="4" width="20" height="14" rx="2" /><path stroke-linecap="round" d="M8 21h8M12 18v3" />` },
-  { name: 'Language Learning', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 5h7M7.5 3v2m0 0c0 4-2 7-4 9m2-4c1.5 2 3.5 3.5 5.5 4M14 19l3.5-9 3.5 9m-6-2.5h5" />` },
-  { name: 'Math and Logic', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 7h6M7 4v6M14 7h6M4 17h6M14 15h6M14 19h6" />` },
-  { name: 'Personal Development', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 2a7 7 0 017 7c0 2.6-1.4 4.8-3.5 6v2H8.5v-2C6.4 13.8 5 11.6 5 9a7 7 0 017-7zM9 21h6" />` },
-  { name: 'Physical Science and Engineering', icon: `<circle cx="12" cy="12" r="2" /><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)" /><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" />` },
-  { name: 'Social Sciences', icon: `<circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />` }
-];
-
-const POPULAR_COURSES = [
-  {
-    title: 'Digital & Computer Basics',
-    provider: 'Track 1',
-    badge: 'T1',
-    category: 'Information Technology',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-slate-900',
-    keywords: 'digital computer basics word excel internet'
-  },
-  {
-    title: 'Technical Support Fundamentals',
-    provider: 'Track 2',
-    badge: 'T2',
-    category: 'Information Technology',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-blue-900',
-    keywords: 'it support computer networking hardware'
-  },
-  {
-    title: 'Web & Programming Basics',
-    provider: 'Track 6',
-    badge: 'T6',
-    category: 'Computer Science',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-sky-900',
-    keywords: 'html css javascript python code programming'
-  },
-  {
-    title: 'Spreadsheets & Data Tables',
-    provider: 'Track 1 & 7',
-    badge: 'T7',
-    category: 'Data Science',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-emerald-900',
-    keywords: 'excel spreadsheets sql data tables'
-  },
-  {
-    title: 'Business & Systems Analysis',
-    provider: 'Track 8',
-    badge: 'T8',
-    category: 'Business',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-indigo-950',
-    keywords: 'business it systems analysis process diagrams'
-  },
-  {
-    title: 'Networking & Security Basics',
-    provider: 'Track 3 & 4',
-    badge: 'T3',
-    category: 'Information Technology',
-    meta: 'Beginner · Free Track',
-    bannerBg: 'bg-coursera-navy',
-    keywords: 'networking cybersecurity ip dns wifi'
-  }
-];
-
 const TRENDING_KEYWORDS = [
   'python',
   'html & css',
@@ -303,7 +231,6 @@ const DEGREES_PER_PAGE = 20;
 const CAREERS_PER_PAGE = 10;
 let currentCareerPage = 1;
 let showAllFaqs = false;
-let activePopularCategory = 'All';
 let lastAssistantMessage = "Hi! I'm Try-Tech Coach, your personal learning guide.";
 
 // -----------------------------------------------------------------------
@@ -354,7 +281,7 @@ function renderRoute() {
     if (course) openPrepCourseContent(course.id);
     else navigateToView('prep', false);
   } else {
-    const known = ['degrees', 'universities', 'categories', 'ai'];
+    const known = ['degrees', 'universities', 'ai'];
     navigateToView(known.includes(view) ? view : 'degrees', false);
   }
 }
@@ -367,7 +294,7 @@ function navigateToView(viewName, pushHistory = true, options = {}) {
   }
   currentMainView = viewName;
 
-  ['degrees', 'universities', 'role', 'categories', 'ai', 'prep', 'lessons'].forEach(id => {
+  ['degrees', 'universities', 'role', 'ai', 'prep', 'lessons'].forEach(id => {
     const el = document.getElementById(`view-${id}`);
     if (el) el.classList.add('hidden');
   });
@@ -823,125 +750,199 @@ function getPrepCourseKey(course) {
   return normalizeContributionText(`${course.type}|${course.institution}|${course.title}`);
 }
 
-function getSavedPrepContributions() {
-  let raw;
+// -----------------------------------------------------------------------
+// SHARED DATABASE (Supabase). The publishable key is made to be public.
+// -----------------------------------------------------------------------
+const SUPABASE_URL = 'https://epuxrhxwlhfwqtnrfkfk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7h42ReU4LBb2SVphU1hoJg_6tgW1B6c';
+const OUTBOX_KEY = 'try_tech_outbox_v1';
+const SHARED_CACHE_KEY = 'try_tech_shared_v1';
+const DEVICE_ID_KEY = 'try_tech_device_id_v1';
+let outboxSending = null;
+
+function readStored(key, fallback) {
   try {
-    raw = localStorage.getItem(PREP_CONTRIBUTIONS_STORAGE_KEY);
+    return JSON.parse(localStorage.getItem(key)) || fallback;
   } catch (error) {
-    console.error('Could not read saved course contributions.', error);
-    return null;
-  }
-  if (!raw) return [];
-  try {
-    const contributions = JSON.parse(raw);
-    if (!Array.isArray(contributions)) {
-      throw new TypeError('Saved course contributions must be an array.');
-    }
-    return contributions.filter(contribution =>
-      contribution &&
-      typeof contribution.qualification === 'string' &&
-      Array.isArray(contribution.modules)
-    );
-  } catch (error) {
-    console.error('Could not read saved course contributions.', error);
-    return null;
+    return fallback;
   }
 }
 
-function getMergedPrepContributionData(course) {
-  const contributions = getSavedPrepContributions();
-  if (!contributions) return { storageError: true, modules: [], tools: [], hardest: null, prepareFirst: null };
-  const qualificationKey = normalizeContributionText(course.title);
-  const modules = new Map();
-  const tools = new Map();
-  const hardestVotes = new Map();
-  const prepareVotes = new Map();
-  const addVote = (votes, value, label) => {
-    const key = normalizeContributionText(value);
-    if (!key) return;
-    const current = votes.get(key) || { label: label || value, count: 0 };
-    current.count += 1;
-    votes.set(key, current);
-  };
-
-  for (const contribution of contributions) {
-    if (contribution.courseKey) {
-      if (contribution.courseKey !== getPrepCourseKey(course)) continue;
-    } else {
-      // Older notes have only a title. Show them only if that title is unique.
-      if (normalizeContributionText(contribution.qualification) !== qualificationKey) continue;
-      if (PREP_COURSES_DATA.filter(item => normalizeContributionText(item.title) === qualificationKey).length > 1) continue;
-    }
-
-    for (const module of contribution.modules) {
-      if (!module || typeof module.name !== 'string' || !module.name.trim()) continue;
-      const key = normalizeContributionText(module.name);
-      let merged = modules.get(key);
-      if (!merged) {
-        merged = {
-          name: module.name.trim().replace(/\s+/g, ' '),
-          semesters: new Set(),
-          textbooks: new Map(),
-          focuses: new Map()
-        };
-        modules.set(key, merged);
-      }
-      if (module.semester === 1 || module.semester === 2) merged.semesters.add(module.semester);
-      for (const [field, values] of [['textbook', merged.textbooks], ['focus', merged.focuses]]) {
-        const value = typeof module[field] === 'string' ? module[field].trim() : '';
-        const valueKey = normalizeContributionText(value);
-        if (valueKey && !values.has(valueKey)) values.set(valueKey, value);
-      }
-    }
-
-    const moduleLabels = new Map(
-      contribution.modules
-        .filter(module => module && typeof module.name === 'string')
-        .map(module => [normalizeContributionText(module.name), module.name.trim().replace(/\s+/g, ' ')])
-    );
-    addVote(hardestVotes, contribution.hardestModule, moduleLabels.get(normalizeContributionText(contribution.hardestModule)));
-    addVote(prepareVotes, contribution.prepareFirst, moduleLabels.get(normalizeContributionText(contribution.prepareFirst)));
-    if (typeof contribution.tools === 'string') {
-      const tool = contribution.tools.trim();
-      const toolKey = normalizeContributionText(tool);
-      if (toolKey && !tools.has(toolKey)) tools.set(toolKey, tool);
-    }
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.error('Could not save on this device.', error);
+    return false;
   }
-
-  const mostVoted = votes => Array.from(votes.values()).sort((first, second) => second.count - first.count)[0] || null;
-  return {
-    modules: Array.from(modules.values()),
-    tools: Array.from(tools.values()),
-    hardest: mostVoted(hardestVotes),
-    prepareFirst: mostVoted(prepareVotes)
-  };
 }
 
-function renderMergedPrepContributions(course) {
-  const merged = getMergedPrepContributionData(course);
-  if (merged.storageError) {
-    return '<h3 class="text-lg font-bold text-coursera-ink">Student contributions</h3><small class="mt-2 block text-sm text-coursera-muted">This comes from students, not from the university.</small><div class="mt-3 text-sm text-red-600">Saved contributions could not be loaded.</div>';
+// A random id for this device. It holds nothing about the person.
+function getDeviceId() {
+  let id = readStored(DEVICE_ID_KEY, null);
+  if (!id) {
+    id = '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
+      (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+    writeStored(DEVICE_ID_KEY, id);
   }
-  if (!merged.modules.length && !merged.tools.length && !merged.hardest && !merged.prepareFirst) {
-    return '<h3 class="text-lg font-bold text-coursera-ink">Student contributions</h3><small class="mt-2 block text-sm text-coursera-muted">This comes from students, not from the university.</small><div class="mt-3 text-sm text-coursera-muted">No student contributions yet.</div>';
-  }
+  return id;
+}
 
-  const moduleList = merged.modules.length
-    ? `<ul class="mt-3 space-y-3">${merged.modules.map(module => {
-      const semesters = Array.from(module.semesters).sort().map(semester => `Semester ${semester}`).join(', ');
-      const details = [
-        ...Array.from(module.textbooks.values()).map(value => `Textbook: ${escapeHtml(value)}`),
-        ...Array.from(module.focuses.values()).map(value => `Focus: ${escapeHtml(value)}`)
-      ];
-      return `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}${semesters ? ` <span class="font-normal text-coursera-muted">(${escapeHtml(semesters)})</span>` : ''}</h4>${details.length ? `<ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${details.map(detail => `<li>${detail}</li>`).join('')}</ul>` : ''}</li>`;
-    }).join('')}</ul>`
+function getQualificationId(course) {
+  return getPrepCourseSlug(course).slice(0, 300);
+}
+
+function databaseRequest(path, body) {
+  const options = { headers: { apikey: SUPABASE_KEY } };
+  if (body) {
+    options.method = 'POST';
+    options.headers['Content-Type'] = 'application/json';
+    options.headers.Prefer = 'return=minimal';
+    options.body = JSON.stringify(body);
+  }
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, options);
+}
+
+function buildContributionRows(course, draft) {
+  const base = { qualification_id: getQualificationId(course), contributor_id: getDeviceId() };
+  const rows = [];
+  const add = (field, value, moduleKey, semester, groupKey) => {
+    const text = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 150);
+    if (!text) return;
+    rows.push({
+      ...base,
+      field,
+      value_text: text,
+      module_key: moduleKey,
+      semester: semester || null,
+      group_key: (groupKey || normalizeContributionText(text)).slice(0, 150)
+    });
+  };
+  const keyOf = name => normalizeContributionText(name).slice(0, 100);
+  for (const module of draft.modules) {
+    const key = keyOf(module.name);
+    if (!key) continue;
+    add('module_name', module.name, key, module.semester);
+    add('textbook', module.textbook, key, module.semester);
+    add('focus', module.focus, key, module.semester);
+  }
+  for (const [field, chosen] of [['hardest', draft.hardestModule], ['prepare_first', draft.prepareFirst]]) {
+    const match = draft.modules.find(module => keyOf(module.name) === keyOf(chosen));
+    if (match) add(field, match.name, '', null, keyOf(match.name));
+  }
+  add('tools', draft.tools, '', null);
+  return rows;
+}
+
+// Sends waiting answers one at a time. Anything not sent stays for later.
+function sendOutbox() {
+  if (outboxSending) return outboxSending;
+  outboxSending = (async () => {
+    const result = { sent: 0, repeated: 0, rejected: 0, waiting: 0 };
+    let queue = readStored(OUTBOX_KEY, []);
+    while (queue.length && navigator.onLine) {
+      let response;
+      try {
+        response = await databaseRequest('contributions', queue[0]);
+      } catch (error) {
+        break;
+      }
+      if (response.ok) result.sent += 1;
+      else if (response.status === 409) result.repeated += 1;
+      else if (response.status === 400) result.rejected += 1;
+      else break;
+      queue = readStored(OUTBOX_KEY, []).slice(1);
+      writeStored(OUTBOX_KEY, queue);
+    }
+    result.waiting = queue.length;
+    return result;
+  })().finally(() => { outboxSending = null; });
+  return outboxSending;
+}
+
+async function refreshSharedNotes(course) {
+  if (!navigator.onLine) return;
+  const id = getQualificationId(course);
+  try {
+    const response = await databaseRequest(`winners?select=*&qualification_id=eq.${encodeURIComponent(id)}`);
+    if (!response.ok) throw new Error(`Database answered ${response.status}`);
+    const rows = await response.json();
+    const cache = readStored(SHARED_CACHE_KEY, {});
+    cache[id] = { rows, updated: new Date().toISOString() };
+    writeStored(SHARED_CACHE_KEY, cache);
+    showSharedNotes(course, rows, cache[id].updated);
+  } catch (error) {
+    console.error('Could not load student notes.', error);
+    showSharedNotes(course, null, null, true);
+  }
+}
+
+function showSharedNotes(course, rows, updated, failed) {
+  const section = document.getElementById('prepContributionDisplay');
+  if (!section || section.dataset.qualification !== getQualificationId(course)) return;
+  section.innerHTML = renderSharedNotes(course, rows, updated, failed);
+}
+
+function renderSharedNotes(course, rows, updated, failed) {
+  const cached = readStored(SHARED_CACHE_KEY, {})[getQualificationId(course)];
+  const list = rows || cached?.rows || [];
+  const when = updated || cached?.updated;
+  const header = '<h3 class="text-lg font-bold text-coursera-ink">Student contributions</h3><small class="mt-2 block text-sm text-coursera-muted">This comes from students, not from the university.</small>';
+  const problem = failed
+    ? '<p class="mt-2 text-sm text-coursera-muted">Could not reach the shared notes just now. Please try again later.</p>'
     : '';
-  const summary = [
-    merged.hardest ? `<div class="mt-3 text-sm"><strong>Often challenging:</strong> ${escapeHtml(merged.hardest.label)} (${merged.hardest.count})</div>` : '',
-    merged.prepareFirst ? `<div class="mt-1 text-sm"><strong>Suggested to prepare first:</strong> ${escapeHtml(merged.prepareFirst.label)} (${merged.prepareFirst.count})</div>` : '',
-    merged.tools.length ? `<div class="mt-2 text-sm"><strong>Tools mentioned:</strong> ${merged.tools.map(escapeHtml).join(', ')}</div>` : ''
-  ].join('');
-  return `<h3 class="text-lg font-bold text-coursera-ink">Student contributions</h3><small class="mt-2 block text-sm text-coursera-muted">This comes from students, not from the university.</small>${moduleList}${summary}`;
+  if (!list.length) {
+    return `${header}${problem}<p class="mt-3 text-sm text-coursera-muted">${when ? 'No student contributions yet.' : 'Connect to the internet to load student notes.'}</p>`;
+  }
+
+  const report = row => `<button type="button" data-action-click="action120" data-action-value="${escapeHtml(row.id)}" class="ml-2 text-xs text-coursera-muted underline">Report</button>`;
+  const modules = new Map();
+  for (const row of list) {
+    if (!['module_name', 'textbook', 'focus'].includes(row.field)) continue;
+    const module = modules.get(row.module_key) || { name: row.module_key, semester: row.semester, details: [] };
+    if (row.field === 'module_name') {
+      module.name = row.value_text;
+      module.semester = row.semester;
+      module.report = report(row);
+    } else {
+      const label = row.field === 'textbook' ? 'Textbook' : 'Focus';
+      module.details.push(`<li>${label}: ${escapeHtml(row.value_text)}${report(row)}</li>`);
+    }
+    modules.set(row.module_key, module);
+  }
+  const moduleList = Array.from(modules.values())
+    .sort((a, b) => (a.semester || 3) - (b.semester || 3))
+    .map(module => `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}${module.semester ? ` <span class="font-normal text-coursera-muted">(Semester ${Number(module.semester)})</span>` : ''}${module.report || ''}</h4><ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${module.details.join('')}</ul></li>`)
+    .join('');
+  const labels = { hardest: 'Often challenging', prepare_first: 'Suggested to prepare first', tools: 'Tools used' };
+  const summary = list
+    .filter(row => labels[row.field])
+    .map(row => `<p class="mt-2 text-sm"><strong>${labels[row.field]}:</strong> ${escapeHtml(row.value_text)}${report(row)}</p>`)
+    .join('');
+  const count = Number(list[0].contributors);
+  return `${header}${problem}<p class="mt-2 text-xs text-coursera-muted">Based on ${count} ${count === 1 ? 'student' : 'students'}. Last updated: ${escapeHtml(new Date(when).toLocaleDateString('en-ZA'))}</p><ul class="mt-3 space-y-3">${moduleList}</ul>${summary}`;
+}
+
+async function reportContribution(id) {
+  try {
+    const response = await databaseRequest('reports', { contribution_id: id, reporter_id: getDeviceId() });
+    if (response.ok) showToast('Thank you. This answer was reported.');
+    else if (response.status === 409) showToast('You already reported this answer.');
+    else showToast('Could not send the report. Try again later.');
+  } catch (error) {
+    showToast('Connect to the internet to report.');
+  }
+}
+
+function updateContributeButton() {
+  const button = document.getElementById('prepContributeButton');
+  if (!button) return;
+  const offline = !navigator.onLine;
+  button.setAttribute('aria-disabled', String(offline));
+  button.classList.toggle('opacity-40', offline);
+  document.getElementById('prepContributeMessage').textContent =
+    offline ? 'Connect to the internet to contribute.' : '';
 }
 
 function getContributionModuleNames(semester) {
@@ -1053,6 +1054,14 @@ function renderPrepContributionStep() {
 function openPrepContribution(courseId) {
   const course = PREP_COURSES_DATA.find(item => item.id === courseId);
   if (!course) return;
+  if (!navigator.onLine) {
+    showToast('Connect to the internet to contribute.');
+    return;
+  }
+  if (!document.getElementById('prepAdultCheck')?.checked) {
+    showToast('Tick "I am 18 or older" to contribute.');
+    return;
+  }
   activePrepContributionCourse = course;
   prepContributionDraft = {
     qualification: course.title,
@@ -1131,45 +1140,30 @@ function advancePrepContribution(skip) {
   renderPrepContributionStep();
 }
 
-function finishPrepContribution() {
+async function finishPrepContribution() {
   const draft = prepContributionDraft;
-  if (!draft) return;
-  const hasData = draft.modules.length || draft.hardestModule || draft.prepareFirst || draft.tools;
-  if (!hasData) {
+  const course = activePrepContributionCourse;
+  if (!draft || !course) return;
+  const rows = buildContributionRows(course, draft);
+  if (!rows.length) {
     showToast('No contribution to save.');
     cancelPrepContribution();
     return;
   }
-  const contributions = getSavedPrepContributions();
-  if (!contributions) {
-    showToast('Could not load saved contributions. Your entry was not saved.');
-    prepContributionStepIndex = Math.max(0, getPrepContributionSteps().length - 1);
-    renderPrepContributionStep();
-    return;
-  }
-  contributions.push({
-    qualification: draft.qualification,
-    courseKey: draft.courseKey,
-    modules: draft.modules,
-    hardestModule: draft.hardestModule,
-    prepareFirst: draft.prepareFirst,
-    tools: draft.tools
-  });
-  try {
-    localStorage.setItem(PREP_CONTRIBUTIONS_STORAGE_KEY, JSON.stringify(contributions));
-  } catch (error) {
-    console.error('Could not save course contribution.', error);
+  if (!writeStored(OUTBOX_KEY, readStored(OUTBOX_KEY, []).concat(rows))) {
     showToast('Could not save your contribution on this device.');
     prepContributionStepIndex = Math.max(0, getPrepContributionSteps().length - 1);
     renderPrepContributionStep();
     return;
   }
-  const courseId = activePrepContributionCourse?.id;
-  activePrepContributionCourse = null;
-  prepContributionDraft = null;
-  prepContributionStepIndex = 0;
-  if (courseId) openPrepCourseContent(courseId);
-  showToast('Contribution saved on this device.');
+  cancelPrepContribution();
+  showToast('Sending your notes...');
+  const result = await sendOutbox();
+  if (result.waiting) showToast('Saved. Your notes will be sent when the connection is back.');
+  else if (result.rejected) showToast('Some answers were not accepted. Web links are not allowed.');
+  else if (result.sent) showToast('Thank you. Your notes are shared.');
+  else showToast('You have already answered these questions from this device.');
+  refreshSharedNotes(course);
 }
 
 function cancelPrepContribution() {
@@ -1300,11 +1294,15 @@ function openPrepCourseContent(courseId) {
       <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-coursera-ink tracking-tight">${escapeHtml(course.title)}</h1>
       <div class="mt-2 text-sm text-coursera-muted">${escapeHtml(course.institution)}</div>
       <div class="mt-3 text-sm text-coursera-muted">Career pathways: ${escapeHtml(course.careers.slice(0, 5).join(', '))}${course.careers.length > 5 ? ` +${course.careers.length - 5} more` : ''}</div>
-      <button type="button" data-action-click="action97" data-action-value="${escapeHtml(course.id)}" class="mt-5 rounded-lg bg-coursera-blue px-4 py-2.5 text-sm font-semibold text-white">Contribute</button>
-      <section id="prepContributionDisplay" class="mt-6 border-t border-coursera-border pt-5">${renderMergedPrepContributions(course)}</section>
+      <label class="mt-5 flex items-center gap-2 text-sm text-coursera-ink"><input type="checkbox" id="prepAdultCheck" /> I am 18 or older.</label>
+      <button type="button" id="prepContributeButton" data-action-click="action97" data-action-value="${escapeHtml(course.id)}" class="mt-3 rounded-lg bg-coursera-blue px-4 py-2.5 text-sm font-semibold text-white">Contribute</button>
+      <p id="prepContributeMessage" class="mt-2 text-sm text-coursera-muted" role="status"></p>
+      <section id="prepContributionDisplay" data-qualification="${escapeHtml(getQualificationId(course))}" class="mt-6 border-t border-coursera-border pt-5">${renderSharedNotes(course)}</section>
       <section id="prepContributionFlow" class="hidden"></section>
     `;
   }
+  updateContributeButton();
+  refreshSharedNotes(course);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1389,87 +1387,8 @@ function toggleAllFaqs() {
 }
 
 // -----------------------------------------------------------------------
-// 7. CATEGORIES VIEW & SEARCH OVERLAY
+// 7. SEARCH OVERLAY
 // -----------------------------------------------------------------------
-function renderCategoriesView() {
-  const pillsContainer = document.getElementById('categoryPillsContainer');
-  if (pillsContainer) {
-    pillsContainer.innerHTML = CATEGORIES_LIST.map(cat => `
-      <button
-        type="button"
-        data-action-click="action81" data-action-value="${escapeHtml(cat.name)}"
-        class="inline-flex items-center gap-2 bg-white hover:bg-coursera-slateBg border border-coursera-borderStrong rounded-full px-4 py-2 text-sm font-medium text-coursera-ink transition-colors"
-      >
-        <svg class="w-4 h-4 text-coursera-inkSecondary shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          ${cat.icon}
-        </svg>
-        <span>${escapeHtml(cat.name)}</span>
-      </button>
-    `).join('');
-  }
-
-  renderPopularFilterBar();
-  renderPopularCourses();
-}
-
-function renderPopularFilterBar() {
-  const filters = ['All', 'Business', 'Data Science', 'Information Technology', 'Computer Science'];
-  const bar = document.getElementById('popularFilterBar');
-  if (!bar) return;
-
-  bar.innerHTML = filters.map(f => {
-    const isActive = f === activePopularCategory;
-    return `
-      <button
-        type="button"
-        data-action-click="action82" data-action-value="${escapeHtml(f)}"
-        class="px-4 py-2 rounded-full text-sm font-medium transition-colors border ${
-          isActive
-            ? 'bg-coursera-ink text-white border-coursera-ink'
-            : 'bg-white text-coursera-ink border-coursera-borderStrong hover:bg-coursera-slateBg'
-        }"
-      >
-        ${escapeHtml(f)}
-      </button>
-    `;
-  }).join('');
-}
-
-function selectPopularCategory(categoryName) {
-  const supported = ['All', 'Business', 'Data Science', 'Information Technology', 'Computer Science'];
-  activePopularCategory = supported.includes(categoryName) ? categoryName : 'All';
-  renderPopularFilterBar();
-  renderPopularCourses();
-}
-
-function renderPopularCourses() {
-  const grid = document.getElementById('popularCoursesGrid');
-  if (!grid) return;
-
-  const items = activePopularCategory === 'All'
-    ? POPULAR_COURSES
-    : POPULAR_COURSES.filter(c => c.category === activePopularCategory);
-
-  grid.innerHTML = items.map(course => `
-    <article
-      data-action-click="action83" data-action-value="${escapeHtml(course.title)}"
-      class="cursor-pointer bg-white border border-coursera-border rounded-xl overflow-hidden hover:shadow-sm transition-shadow flex flex-col"
-    >
-      <div class="h-28 ${escapeHtml(course.bannerBg)} p-4 flex items-end justify-between text-white">
-        <span class="text-xs font-semibold uppercase tracking-wider text-white/80">${escapeHtml(course.category)}</span>
-        <span class="w-8 h-8 rounded-lg bg-white text-coursera-ink font-bold text-xs flex items-center justify-center">${escapeHtml(course.badge)}</span>
-      </div>
-      <div class="p-4 flex-1 flex flex-col justify-between">
-        <div>
-          <div class="text-xs text-coursera-muted font-medium">${escapeHtml(course.provider)}</div>
-          <h3 class="mt-1 text-sm font-bold text-coursera-ink leading-snug">${escapeHtml(course.title)}</h3>
-        </div>
-        <div class="mt-4 text-xs text-coursera-muted">${escapeHtml(course.meta)}</div>
-      </div>
-    </article>
-  `).join('');
-}
-
 function openSearchOverlay() {
   const overlay = document.getElementById('searchOverlay');
   if (overlay) overlay.classList.remove('hidden');
@@ -1674,14 +1593,6 @@ function generateCoachReply(prompt) {
   const asksAboutBusinessIt =
     (lower.includes('business it') || lower.includes('business information technology')) &&
     (lower.includes('course') || lower.includes('qualification') || lower.includes('available') || lower.includes('study'));
-  const mentionsContributionDetails =
-    lower.includes('specific practical task') ||
-    lower.includes('lecturers expect') ||
-    lower.includes('beyond the basics');
-
-  if (mentionsContributionDetails) {
-    return 'Thanks for sharing your Diploma in Business Information Technology details, to avoid the exact same basics, can you please tell me what specific practical task, assignment, or tool did your lecturers expect you to do that goes beyond the basics?';
-  }
   if (asksAboutBusinessIt) {
     if (!CAREER_DATA_OK || !PREP_COURSES_DATA.length) {
       return 'The career and qualification data is not loaded right now, so I cannot list specific Business IT programmes yet. Check that your career data file loaded, or try again later.';
@@ -1953,13 +1864,15 @@ window.addEventListener('DOMContentLoaded', () => {
   renderPrepCourses();
   renderFacultyGrid();
   renderFaqs();
-  renderCategoriesView();
   renderTrendingPills();
   if (!location.hash) history.replaceState(null, '', '#degrees');
   renderRoute();
 });
 
 window.addEventListener('popstate', renderRoute);
+window.addEventListener('online', () => { updateContributeButton(); sendOutbox(); });
+window.addEventListener('offline', updateContributeButton);
+window.addEventListener('load', () => sendOutbox());
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
@@ -2031,7 +1944,6 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action15: function () { changeDegreePage(currentDegreePage - 1); },
   action16: function () { changeDegreePage(currentDegreePage + 1); },
   action17: function () { navigateToView('prep'); },
-  action18: function () { navigateToView('categories'); },
   action19: function () { quickFilterByField('IT Support & Hardware Operations'); },
   action20: function () { quickFilterByField('Software & Application Development'); },
   action21: function () { quickFilterByField('Data, Analytics & Artificial Intelligence'); },
@@ -2050,13 +1962,12 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action38: function () { updateAiSendButtonState(); },
   action39: function (event) {
     event.preventDefault();
-    showLegalNotice('Try-Tech Privacy Notice', 'Try-Tech saves only the first name entered during onboarding on this device. Study contributions are saved on this device until internet sharing is enabled. No account or date of birth is required.');
+    showLegalNotice('Try-Tech Privacy Notice', 'Try-Tech saves only the first name entered during onboarding on this device. First-year notes you contribute are sent to a shared database that other learners can read, with a random device ID and without your name. No account or date of birth is required.');
   },
   action40: function () { navigateToView('prep'); },
   action44: function (event) { event.preventDefault(); showToast('About Try-Tech'); },
   action45: function (event) { event.preventDefault(); navigateToView('degrees'); },
   action46: function (event) { event.preventDefault(); navigateToView('prep'); },
-  action47: function (event) { event.preventDefault(); navigateToView('categories'); },
   action48: function (event) { event.preventDefault(); showToast('Learners'); },
   action49: function (event) { event.preventDefault(); showToast('Student & Career Guides'); },
   action50: function (event) {
@@ -2065,14 +1976,13 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   },
   action51: function (event) {
     event.preventDefault();
-    showLegalNotice('Try-Tech Privacy Notice', 'Your first name is saved only in browser storage on this device. You can change or remove it through the profile controls. Contributed student notes are stored locally until a future online sharing service is connected.');
+    showLegalNotice('Try-Tech Privacy Notice', 'Your first name is saved only in browser storage on this device. You can change or remove it through the profile controls. First-year notes you contribute are sent to a shared online database that other learners can read, with a random device ID and without your name.');
   },
   action52: function (event) { event.preventDefault(); showToast('Help Center'); },
   action53: function (event) { event.preventDefault(); showToast('Accessibility'); },
   action54: function (event, element) { if (event.target === element) closeNavDrawer(); },
   action55: function () { closeNavDrawer(); },
   action56: function () { closeNavDrawer(); openOnboardingModal(true); },
-  action57: function () { closeNavDrawer(); navigateToView('categories'); },
   action59: function () { closeNavDrawer(); navigateToView('prep'); },
   action60: function () { closeNavDrawer(); openOnboardingModal(true); },
   action61: function () { closeNavDrawer(); openSearchOverlay(); },
@@ -2093,11 +2003,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action95: function () { changePrepCoursePage(-1); },
   action96: function () { changePrepCoursePage(1); },
   action79: function (event, element) { toggleSingleFaq(Number(element.dataset.actionValue)); },
-  action81: function (event, element) { selectPopularCategory(element.dataset.actionValue); },
-  action82: function (event, element) { selectPopularCategory(element.dataset.actionValue); },
-  action83: function (event, element) { showToast(`Selected: ${element.dataset.actionValue}`); },
   action84: function (event, element) { applyTrendingKeyword(element.dataset.actionValue); },
-  action85: function () { closeSearchOverlay(); navigateToView('categories'); },
   action88: function (event, element) { openCareerRole(element.dataset.actionValue); },
   action89: function () { showCareerList(); },
   action90: function () { openCareerLessons(); },
@@ -2114,7 +2020,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
     openPrepCourseContent(element.dataset.actionValue);
   },
   action106: function (event) { event.preventDefault(); navigateToView('prep'); },
-  action107: function () { closeNavDrawer(); navigateToView('categories'); },
+  action120: function (event, element) { reportContribution(element.dataset.actionValue); },
   action104: function () {
     changeCareerPage(-1);
   },
