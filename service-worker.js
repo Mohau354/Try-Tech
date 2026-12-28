@@ -1,13 +1,17 @@
 // Change this name every time you change any app file, so phones download the new version.
-const CACHE_VERSION = 'try-tech-v38';
+const CACHE_VERSION = 'try-tech-v41';
 
 const PRECACHE = [
+  './manifest.webmanifest',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/apple-touch-icon.png',
   './',
   './index.html',
   './styles.css',
   './dist/tailwind.css',
-  './app.js?v=28',
-  './data/career-roles.js?v=29',
+  './app.js',
+  './data/career-roles.js',
   './assets/fonts/fonts.css',
   './assets/fonts/inter-latin-400-normal.woff2',
   './assets/fonts/inter-latin-500-normal.woff2',
