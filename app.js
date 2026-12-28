@@ -398,6 +398,8 @@ function renderDegreeList(items) {
   container.innerHTML = items.slice(start, start + DEGREES_PER_PAGE).map(deg => `
     <article
       data-action-click="action105" data-action-value="${escapeHtml(deg.id)}"
+      role="button"
+      tabindex="0"
       class="degree-row p-4 sm:p-5 cursor-pointer flex items-start gap-4 sm:gap-5"
     >
       <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-lg bg-coursera-navy text-white font-bold text-lg flex items-center justify-center shrink-0">
@@ -1853,6 +1855,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (savedProfile) {
     applyLearnerProfileToUI(savedProfile);
   }
+  document.getElementById('splashScreen')?.addEventListener('click', hideSplashScreen);
   playSplashAnimation();
   renderDegreeList(DEGREES_DATA);
   syncCareerFieldOptions();
@@ -1901,7 +1904,7 @@ document.addEventListener('keydown', event => {
       syncBodyScrollLock();
     }
   }
-  if ((event.key === 'Enter' || event.key === ' ') && event.target?.matches?.('[role="button"][data-action-click="action78"]')) {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target?.matches?.('[role="button"][data-action-click]')) {
     event.preventDefault();
     event.target.click();
   }
