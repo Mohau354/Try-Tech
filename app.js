@@ -614,6 +614,68 @@ function openCareerExplorer() {
   renderCareerRoleList();
 }
 
+function getCareerLearningTopic(role) {
+  const name = typeof role?.name === 'string' ? role.name.trim() : '';
+  const overrides = {
+    'Chief Information Security Officer (CISO)': 'Cybersecurity Leadership',
+    'IT Director / IT Manager': 'IT Leadership and Management',
+    'Pre-Sales Engineer / Solutions Consultant': 'Pre-Sales Engineering and Solutions Consulting',
+    'Product Owner': 'Product Management',
+    'QA Lead / Test Manager': 'Quality Assurance and Test Management',
+    'Scrum Master': 'Scrum'
+  };
+  if (overrides[name]) return overrides[name];
+
+  const headOfRole = /^Head of (.+)$/i.exec(name);
+  if (headOfRole) return `${headOfRole[1]} Leadership`;
+
+  const qualifier = /\s*\([^()]*\)$/.exec(name)?.[0] || '';
+  const baseName = qualifier ? name.slice(0, -qualifier.length).trim() : name;
+  const topicEndings = [
+    [/\bDeveloper$/i, 'Development'],
+    [/\bEngineer$/i, 'Engineering'],
+    [/\bProgrammer$/i, 'Programming'],
+    [/\bAnalyst$/i, 'Analysis'],
+    [/\bScientist$/i, 'Science'],
+    [/\bStatistician$/i, 'Statistics'],
+    [/\bDesigner$/i, 'Design'],
+    [/\bArchitect$/i, 'Architecture'],
+    [/\bAdministrator$/i, 'Administration'],
+    [/\bTechnician$/i, 'Technology'],
+    [/\bTechnologist$/i, 'Technology'],
+    [/\bTester$/i, 'Testing'],
+    [/\bManager$/i, 'Management'],
+    [/\bConsultant$/i, 'Consulting'],
+    [/\bSpecialist$/i, ''],
+    [/\bOfficer$/i, ''],
+    [/\bAuditor$/i, 'Auditing'],
+    [/\bPlanner$/i, 'Planning'],
+    [/\bWriter$/i, 'Writing'],
+    [/\bResearcher$/i, 'Research'],
+    [/\bLead$/i, 'Leadership'],
+    [/\bDirector$/i, 'Leadership'],
+    [/\bOperator$/i, 'Operations'],
+    [/\bProducer$/i, 'Production'],
+    [/\bCoordinator$/i, 'Coordination'],
+    [/\bInvestigator$/i, 'Investigation'],
+    [/\bAgent$/i, ''],
+    [/\bModeller$/i, 'Modelling'],
+    [/\bSplicer$/i, 'Splicing'],
+    [/\bInstaller$/i, 'Installation'],
+    [/\bOwner$/i, 'Ownership'],
+    [/\bCoach$/i, 'Coaching'],
+    [/\bArtist$/i, 'Art']
+  ];
+
+  for (const [ending, topic] of topicEndings) {
+    if (ending.test(baseName)) {
+      return `${baseName.replace(ending, topic).trim()}${qualifier}`;
+    }
+  }
+
+  return role?.fields?.[0] || `about ${name}`;
+}
+
 function openCareerRole(roleId) {
   const role = CAREER_ROLES.find(item => item.id === roleId);
   if (!role) {
@@ -627,6 +689,7 @@ function openCareerRole(roleId) {
   const universities = Array.isArray(role.universities) ? role.universities : [];
   const colleges = Array.isArray(role.colleges) ? role.colleges : [];
   const bootcamps = Array.isArray(role.bootcamps) ? role.bootcamps : [];
+  const learningTopic = getCareerLearningTopic(role);
 
   const detailEl = document.getElementById('careerDetailContent');
   if (detailEl) {
@@ -669,7 +732,7 @@ function openCareerRole(roleId) {
           <p class="mt-1 text-sm text-blue-100">Open the starter learning page for ${escapeHtml(role.name)}.</p>
         </div>
         <button type="button" data-action-click="action90" class="shrink-0 rounded-lg bg-white px-5 py-3 text-sm font-bold text-coursera-blue hover:bg-blue-50">
-          Learn ${escapeHtml(role.name)}
+          Learn ${escapeHtml(learningTopic)}
         </button>
       </div>
     `;
@@ -686,6 +749,7 @@ function openCareerLessons() {
     return;
   }
 
+  const learningTopic = getCareerLearningTopic(role);
   const lessonEl = document.getElementById('careerLessonContent');
   if (lessonEl) {
     lessonEl.innerHTML = `
@@ -693,7 +757,7 @@ function openCareerLessons() {
         <span aria-hidden="true">&larr;</span> Back to ${escapeHtml(role.name)}
       </button>
       <p class="mt-6 text-xs font-semibold uppercase tracking-wide text-coursera-blue">Try-Tech learning page</p>
-      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(role.name)}</h1>
+      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(learningTopic)}</h1>
       <div class="mt-6 rounded-xl border border-coursera-border bg-white p-5 sm:p-6">
         <span class="inline-flex rounded-full bg-coursera-iceSelected px-3 py-1 text-xs font-semibold text-coursera-blue">Starter lesson</span>
         <h2 class="mt-4 text-xl font-bold text-coursera-ink">What does a ${escapeHtml(role.name)} do?</h2>
