@@ -1,6 +1,3 @@
-// -----------------------------------------------------------------------
-// 1. STRUCTURED DATA
-// -----------------------------------------------------------------------
 const CAREER_DATA_OK = Array.isArray(window.CAREER_ROLES);
 if (!CAREER_DATA_OK) console.error('Career role data failed to load.');
 const CAREER_ROLES = CAREER_DATA_OK ? window.CAREER_ROLES : [];
@@ -488,13 +485,47 @@ function courseScore(title, institution, careers, query) {
   if (!glued) return 0;
   // Works with or without spaces between the words.
   const found = word => asked.some(q => q === word || (q.length >= 3 && word.startsWith(q) && !(q === 'java' && word.startsWith('javascript'))) ||
-    (word.length >= 4 && q.length >= word.length + 3 && q.includes(word)));
+    (word.length >= 4 && q.length >= word.length + 2 && q.includes(word)));
   const points = (text, weight) => new Set(words(text)).size === 0 ? 0 :
     [...new Set(words(text))].filter(found).reduce((sum, word) => sum + (SEARCH_DEGREE_WORDS.has(word) ? 0.2 : weight), 0);
   let score = points(title, 10) + points(institution, 3);
-  if (squash(title).includes(glued)) score += 100;
-  if (!score && careers.some(career => textMatches(career, query))) score = 0.1;
+  if (squash(title).includes(glued) || gluedMatch(title, query)) score += 100;
+  if (score) {
+    // Among close matches, the plainest title comes first.
+    const core = words(title).filter(word => !SEARCH_DEGREE_WORDS.has(word)).join('');
+    const forms = [core, core.replace('informationtechnology', 'it')];
+    if (forms.includes(glued)) score += 80;
+    else if (forms.some(form => form.startsWith(glued))) score += 40;
+    score -= Math.min(words(title).length, 40) * 0.5;
+  }
+  if (!score && careers.some(career => textMatches(career, query) || gluedMatch(career, query))) score = 0.1;
   return score;
+}
+
+// Finds "computerscience" in "Computer Science", and "businessit" in "Business Information Technology".
+function gluedMatch(text, query) {
+  const glued = query.toLowerCase().replace(/[^a-z0-9#+]/g, '');
+  if (glued.length < 4) return false;
+  const lower = String(text || '').toLowerCase();
+  return [lower, lower.replace(/information technology/g, 'it')].some(version => {
+    const all = version.split(/[^a-z0-9#+]+/).filter(Boolean);
+    return [all, all.filter(word => !SEARCH_SKIP_WORDS.has(word))].some(words =>
+      words.some((word, start) => {
+        const rest = words.slice(start).join('');
+        return [glued, glued.replace(/and/g, '')].some(form => rest.startsWith(form)) && !(glued === 'java' && rest.startsWith('javascript'));
+      }));
+  });
+}
+
+// Higher scores show first: the career's name, then its other names, then the rest.
+function careerScore(role, query) {
+  if (!query) return 0;
+  const name = String(role.name || '');
+  if (name.toLowerCase() === query) return 4;
+  if (textMatches(name, query) || gluedMatch(name, query)) return 3;
+  const others = [].concat(role.otherNames || []);
+  if (others.some(other => textMatches(other, query) || gluedMatch(other, query))) return 2;
+  return 1;
 }
 
 function matchesCareerQuery(role, query) {
@@ -504,7 +535,7 @@ function matchesCareerQuery(role, query) {
     ? role.otherNames.join(' ')
     : (role.otherNames || '');
   const searchable = `${role.name || ''} ${role.summary || ''} ${role.pathways || ''} ${fields} ${otherNames}`.toLowerCase();
-  return textMatches(searchable, query);
+  return textMatches(searchable, query) || gluedMatch(searchable, query);
 }
 
 function renderCareerRoleList() {
@@ -520,7 +551,7 @@ function renderCareerRoleList() {
     const roleFields = Array.isArray(role.fields) ? role.fields : [];
     const matchesField = field === 'all' || roleFields.includes(field);
     return matchesField && matchesCareerQuery(role, query);
-  });
+  }).sort((a, b) => careerScore(b, query) - careerScore(a, query));
 
   const countEl = document.getElementById('careerRoleCount');
   if (countEl) {
@@ -972,6 +1003,7 @@ function buildContributionRows(course, draft) {
     const key = keyOf(module.name);
     if (!key) continue;
     add('module_name', module.name, key, module.semester);
+    if (module.alternative && rows.length) rows[rows.length - 1].is_alternative = true;
     add('textbook', module.textbook, key, module.semester);
     add('focus', module.focus, key, module.semester);
   }
@@ -1004,7 +1036,7 @@ function sendOutbox() {
       }
       if (response.ok) result.sent += 1;
       else if (response.status === 409) result.repeated += 1;
-      else if (response.status === 400) result.rejected += 1;
+      else if (response.status === 400 && !(await response.clone().text()).includes('is_alternative')) result.rejected += 1;
       else break;
       queue = readStored(OUTBOX_KEY, []).slice(1);
       writeStored(OUTBOX_KEY, queue);
@@ -1057,23 +1089,30 @@ function renderSharedNotes(course, rows, updated, failed) {
     if (row.field === 'module_name') {
       module.name = row.value_text;
       module.semester = row.semester;
+      module.alternative = row.is_alternative;
     } else {
       const label = row.field === 'textbook' ? 'Textbook' : 'Focus';
       module.details.push(`<li>${label}: ${escapeHtml(row.value_text)}</li>`);
     }
     modules.set(row.module_key, module);
   }
-  const moduleList = Array.from(modules.values())
-    .sort((a, b) => (a.semester || 3) - (b.semester || 3))
-    .map(module => `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}${module.semester ? ` <span class="font-normal text-coursera-muted">(Semester ${Number(module.semester)})</span>` : ''}</h4><ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${module.details.join('')}</ul></li>`)
-    .join('');
+  const card = module => `<li class="rounded-lg bg-coursera-slateBg p-3"><h4 class="font-semibold text-coursera-ink">${escapeHtml(module.name)}</h4><ul class="mt-1 space-y-1 text-sm text-coursera-inkSecondary">${module.details.join('')}</ul></li>`;
+  const all = Array.from(modules.values());
+  const moduleList = [1, 2].map(semester => {
+    const group = (alternative, title) => {
+      const items = all.filter(module => module.semester === semester && Boolean(module.alternative) === alternative);
+      return items.length ? `<h5 class="mt-3 text-sm font-semibold text-coursera-muted">${title}</h5><ul class="mt-2 space-y-3">${items.map(card).join('')}</ul>` : '';
+    };
+    const inner = group(false, 'Compulsory modules') + group(true, 'Alternative modules (you choose)');
+    return inner ? `<div class="mt-4"><h4 class="font-bold text-coursera-ink">Semester ${semester}</h4>${inner}</div>` : '';
+  }).join('');
   const labels = { hardest: 'Often challenging', prepare_first: 'Suggested to prepare first', tools: 'Tools used' };
   const summary = list
     .filter(row => labels[row.field])
     .map(row => `<p class="mt-2 text-sm"><strong>${labels[row.field]}:</strong> ${escapeHtml(row.value_text)}</p>`)
     .join('');
   const count = Number(list[0].contributors);
-  return `${header}${problem}<p class="mt-2 text-xs text-coursera-muted">Based on ${count} ${count === 1 ? 'student' : 'students'}. Last updated: ${escapeHtml(new Date(when).toLocaleDateString('en-ZA'))}</p><ul class="mt-3 space-y-3">${moduleList}</ul>${summary}`;
+  return `${header}${problem}<p class="mt-2 text-xs text-coursera-muted">Based on ${count} ${count === 1 ? 'student' : 'students'}. Last updated: ${escapeHtml(new Date(when).toLocaleDateString('en-ZA'))}</p>${moduleList}${summary}`;
 }
 
 function updateContributeButton() {
@@ -1086,16 +1125,39 @@ function updateContributeButton() {
     offline ? 'Connect to the internet to contribute.' : '';
 }
 
-function getContributionModuleNames(semester) {
+// One list of modules for each semester: compulsory ones and alternatives.
+function sameGroup(module, semester, alternative) {
+  return module.semester === semester && Boolean(module.alternative) === Boolean(alternative);
+}
+
+function countKey(semester, alternative) {
+  return alternative ? `${semester}a` : String(semester);
+}
+
+function moduleExample(semester) {
+  return semester === 2 ? 'System Software 01B1' : 'System Software 01A1';
+}
+
+function sortModules(a, b) {
+  return a.semester - b.semester || Number(Boolean(a.alternative)) - Number(Boolean(b.alternative));
+}
+
+function currentContributionStep() {
+  return getPrepContributionSteps()[prepContributionStepIndex];
+}
+
+function getContributionModuleNames(semester, alternative) {
   return prepContributionDraft.modules
-    .filter(module => module.semester === semester && module.name.trim())
+    .filter(module => sameGroup(module, semester, alternative) && module.name.trim())
     .map(module => module.name.trim().replace(/\s+/g, ' '));
 }
 
 function getPrepContributionSteps() {
   const steps = [
-    { type: 'semester', semester: 1 },
-    { type: 'semester', semester: 2 }
+    { type: 'semester', semester: 1, alternative: false },
+    { type: 'semester', semester: 1, alternative: true },
+    { type: 'semester', semester: 2, alternative: false },
+    { type: 'semester', semester: 2, alternative: true }
   ];
   for (const module of prepContributionDraft.modules) {
     if (!module.name.trim()) continue;
@@ -1110,10 +1172,11 @@ function renderContributionModuleNameInputs(semester, count) {
   const container = document.getElementById('prepContributionModuleNames');
   if (!container) return;
   const previousNames = Array.from(container.querySelectorAll('input')).map(input => input.value);
-  const existing = prepContributionDraft.modules.filter(module => module.semester === semester);
+  const alternative = currentContributionStep()?.alternative;
+  const existing = prepContributionDraft.modules.filter(module => sameGroup(module, semester, alternative));
   container.innerHTML = Array.from({ length: count }, (_, index) => {
     const currentName = existing[index]?.name || previousNames[index] || '';
-    return `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. System Software 01A1" maxlength="80" value="${escapeHtml(currentName)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`;
+    return `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. ${moduleExample(semester)}" maxlength="80" value="${escapeHtml(currentName)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`;
   }).join('');
 }
 
@@ -1128,7 +1191,7 @@ function updateContributionModuleCount(input) {
     return;
   }
   if (errEl) errEl.textContent = '';
-  prepContributionDraft.moduleCounts[semester] = count;
+  prepContributionDraft.moduleCounts[countKey(semester, currentContributionStep()?.alternative)] = count;
   renderContributionModuleNameInputs(semester, count);
 }
 
@@ -1147,13 +1210,15 @@ function renderPrepContributionStep() {
   let control = '';
   if (step.type === 'semester') {
     const semester = step.semester;
-    question = `How many modules are in semester ${semester}?`;
+    question = step.alternative
+      ? `How many alternative modules are you doing in semester ${semester}? Enter 0 if none.`
+      : `How many modules are you doing in semester ${semester}, excluding alternative modules?`;
     control = `
       <label for="prepContributionModuleCount" class="block text-sm font-medium text-coursera-ink">Number of modules</label>
-      <input id="prepContributionModuleCount" type="number" min="0" max="40" step="1" value="${prepContributionDraft.moduleCounts[semester] || 0}" data-action-input="action98" data-semester="${semester}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" />
+      <input id="prepContributionModuleCount" type="number" min="0" max="40" step="1" value="${prepContributionDraft.moduleCounts[countKey(semester, step.alternative)] || 0}" data-action-input="action98" data-semester="${semester}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" />
       <div id="prepContributionCountError" class="mt-1 text-sm text-red-600" role="alert"></div>
-      <p class="mt-2 text-sm text-coursera-muted">Write the full module name, not the code. For example, System Software 01A1.</p>
-      <div id="prepContributionModuleNames" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">${getContributionModuleNames(semester).map((name, index) => `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. System Software 01A1" maxlength="80" value="${escapeHtml(name)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`).join('')}</div>
+      <p class="mt-2 text-sm text-coursera-muted">Write the full module name, not the code. For example, ${moduleExample(semester)}.</p>
+      <div id="prepContributionModuleNames" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">${getContributionModuleNames(semester, step.alternative).map((name, index) => `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. ${moduleExample(semester)}" maxlength="80" value="${escapeHtml(name)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`).join('')}</div>
     `;
   } else if (step.type === 'textbook' || step.type === 'focus') {
     const label = step.type === 'textbook' ? 'What textbook does this module use?' : 'What does this module focus on?';
@@ -1186,6 +1251,7 @@ function renderPrepContributionStep() {
       <div class="mt-3">${control}</div>
       <div class="mt-5 flex flex-wrap gap-2">
         <button type="button" data-action-click="action100" class="rounded-lg bg-coursera-blue px-4 py-2 text-sm font-semibold text-white">${prepContributionStepIndex === steps.length - 1 ? 'Save' : 'Next'}</button>
+        ${prepContributionStepIndex > 0 ? '<button type="button" data-action-click="action123" class="rounded-lg border border-coursera-borderStrong px-4 py-2 text-sm font-semibold text-coursera-ink">Previous</button>' : ''}
         <button type="button" data-action-click="action101" class="rounded-lg border border-coursera-borderStrong px-4 py-2 text-sm font-semibold text-coursera-ink">Skip</button>
         <button type="button" data-action-click="action102" class="rounded-lg px-4 py-2 text-sm font-semibold text-coursera-muted">Cancel</button>
       </div>
@@ -1200,7 +1266,7 @@ function openPrepContribution(courseId) {
   prepContributionDraft = {
     qualification: course.title,
     courseKey: getPrepCourseKey(course),
-    moduleCounts: { 1: 0, 2: 0 },
+    moduleCounts: {},
     modules: [],
     hardestModule: '',
     prepareFirst: '',
@@ -1229,18 +1295,19 @@ function captureContributionStepValue() {
       if (errEl) errEl.textContent = 'Enter a name for each module, or skip this question.';
       return false;
     }
-    prepContributionDraft.moduleCounts[semester] = count;
-    const existingBySemester = prepContributionDraft.modules.filter(module => module.semester === semester);
+    prepContributionDraft.moduleCounts[countKey(semester, step.alternative)] = count;
+    const existingBySemester = prepContributionDraft.modules.filter(module => sameGroup(module, semester, step.alternative));
     const updatedSemesterModules = names.map((name, index) => ({
       semester,
+      alternative: step.alternative,
       name,
       textbook: existingBySemester[index]?.textbook || '',
       focus: existingBySemester[index]?.focus || ''
     }));
     prepContributionDraft.modules = [
-      ...prepContributionDraft.modules.filter(module => module.semester !== semester),
+      ...prepContributionDraft.modules.filter(module => !sameGroup(module, semester, step.alternative)),
       ...updatedSemesterModules
-    ].sort((a, b) => a.semester - b.semester);
+    ].sort(sortModules);
     return true;
   }
 
@@ -1261,8 +1328,8 @@ function advancePrepContribution(skip) {
   const step = getPrepContributionSteps()[prepContributionStepIndex];
   if (!step) return;
   if (skip && step.type === 'semester') {
-    prepContributionDraft.moduleCounts[step.semester] = 0;
-    prepContributionDraft.modules = prepContributionDraft.modules.filter(module => module.semester !== step.semester);
+    prepContributionDraft.moduleCounts[countKey(step.semester, step.alternative)] = 0;
+    prepContributionDraft.modules = prepContributionDraft.modules.filter(module => !sameGroup(module, step.semester, step.alternative));
   } else if (!skip && !captureContributionStepValue()) {
     return;
   } else if (skip && (step.type === 'hardest' || step.type === 'prepareFirst')) {
@@ -1271,6 +1338,16 @@ function advancePrepContribution(skip) {
     prepContributionDraft.tools = '';
   }
   prepContributionStepIndex += 1;
+  renderPrepContributionStep();
+}
+
+// Goes back one question and keeps what was typed.
+function previousPrepContribution() {
+  if (!prepContributionDraft || prepContributionStepIndex === 0) return;
+  const step = getPrepContributionSteps()[prepContributionStepIndex];
+  // Module names are saved as they are typed, so only the other answers need saving here.
+  if (step && step.type !== 'semester') captureContributionStepValue();
+  prepContributionStepIndex -= 1;
   renderPrepContributionStep();
 }
 
@@ -1315,15 +1392,16 @@ function updateContributionModuleName(input) {
   if (!prepContributionDraft) return;
   const semester = Number(input.dataset.semester);
   const index = Number(input.dataset.moduleIndex);
-  const modules = prepContributionDraft.modules.filter(module => module.semester === semester);
+  const alternative = Boolean(currentContributionStep()?.alternative);
+  const modules = prepContributionDraft.modules.filter(module => sameGroup(module, semester, alternative));
   while (modules.length <= index) {
-    modules.push({ semester, name: '', textbook: '', focus: '' });
+    modules.push({ semester, alternative, name: '', textbook: '', focus: '' });
   }
   modules[index].name = input.value;
   prepContributionDraft.modules = [
-    ...prepContributionDraft.modules.filter(module => module.semester !== semester),
+    ...prepContributionDraft.modules.filter(module => !sameGroup(module, semester, alternative)),
     ...modules
-  ].sort((a, b) => a.semester - b.semester);
+  ].sort(sortModules);
 }
 
 function renderPrepCourses() {
@@ -1582,7 +1660,7 @@ function handleOverlaySearchInput() {
   resultsSection.classList.remove('hidden');
   const careerMatches = [];
   const courseMatches = [];
-  for (const role of CAREER_ROLES) {
+  for (const role of [...CAREER_ROLES].sort((a, b) => careerScore(b, query) - careerScore(a, query))) {
     if (matchesCareerQuery(role, query)) {
       const fields = Array.isArray(role.fields) ? role.fields : [];
       careerMatches.push({
@@ -1987,6 +2065,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
     openPrepCourseContent(element.dataset.actionValue);
   },
   action106: function (event) { event.preventDefault(); navigateToView('prep'); },
+  action123: function () { previousPrepContribution(); },
   action104: function () {
     changeCareerPage(-1);
   },
