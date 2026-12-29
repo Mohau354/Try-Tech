@@ -170,3 +170,9 @@
         transition: none;
       }
     }
+
+/* Opening and name screens stay still: no dragging or pinch zoom. */
+.splash-screen { touch-action: none; overscroll-behavior: none; }
+#onboardingOverlay { touch-action: pan-y; overscroll-behavior: none; }
+.splash-logo { width: min(300px, 78vw); height: auto; }
+.splash-logo svg { width: 100%; height: auto; }

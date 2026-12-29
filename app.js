@@ -340,14 +340,12 @@ function getFilteredDegrees() {
   const field = document.getElementById('filterField')?.value || 'all';
   const query = (document.getElementById('degreeSearchInput')?.value || '').trim().toLowerCase();
 
-  return DEGREES_DATA.filter(item => {
-    const matchesField = field === 'all' || item.fields.includes(field);
-    const matchesSearch = !query ||
-      textMatches(item.title, query) ||
-      textMatches(item.university, query) ||
-      item.careers.some(career => textMatches(career, query));
-    return matchesField && matchesSearch;
-  });
+  return DEGREES_DATA
+    .filter(item => field === 'all' || item.fields.includes(field))
+    .map(item => ({ item, score: courseScore(item.title, item.university, item.careers, query) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(entry => entry.item);
 }
 
 function resetDegreeFilters() {
@@ -398,8 +396,6 @@ function renderDegreeList(items) {
   container.innerHTML = items.slice(start, start + DEGREES_PER_PAGE).map(deg => `
     <article
       data-action-click="action105" data-action-value="${escapeHtml(deg.id)}"
-      role="button"
-      tabindex="0"
       class="degree-row p-4 sm:p-5 cursor-pointer flex items-start gap-4 sm:gap-5"
     >
       <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-lg bg-coursera-navy text-white font-bold text-lg flex items-center justify-center shrink-0">
@@ -477,6 +473,28 @@ function textMatches(text, query) {
   let end = query.length <= 2 ? '(?![a-z0-9+#])' : '';
   if (query === 'java') end = '(?![a-z0-9]|[ -]?script)';
   return new RegExp(start + escaped + end, 'i').test(String(text || ''));
+}
+
+// Course search: every related course shows, the closest first.
+const SEARCH_SKIP_WORDS = new Set(['in', 'and', 'of', 'the', 'for', 'a', 'an', 'to', 'with', 'become']);
+const SEARCH_DEGREE_WORDS = new Set(['bsc', 'bcom', 'beng', 'bachelor', 'diploma', 'degree', 'certificate', 'higher', 'national']);
+
+function courseScore(title, institution, careers, query) {
+  if (!query) return 1;
+  const words = text => text.toLowerCase().split(/[^a-z0-9#+]+/).filter(word => word && !SEARCH_SKIP_WORDS.has(word));
+  const squash = text => words(text).join('');
+  const asked = words(query);
+  const glued = squash(query);
+  if (!glued) return 0;
+  // Works with or without spaces between the words.
+  const found = word => asked.some(q => q === word || (q.length >= 3 && word.startsWith(q) && !(q === 'java' && word.startsWith('javascript'))) ||
+    (word.length >= 4 && q.length >= word.length + 3 && q.includes(word)));
+  const points = (text, weight) => new Set(words(text)).size === 0 ? 0 :
+    [...new Set(words(text))].filter(found).reduce((sum, word) => sum + (SEARCH_DEGREE_WORDS.has(word) ? 0.2 : weight), 0);
+  let score = points(title, 10) + points(institution, 3);
+  if (squash(title).includes(glued)) score += 100;
+  if (!score && careers.some(career => textMatches(career, query))) score = 0.1;
+  return score;
 }
 
 function matchesCareerQuery(role, query) {
@@ -616,68 +634,6 @@ function openCareerExplorer() {
   renderCareerRoleList();
 }
 
-function getCareerLearningTopic(role) {
-  const name = typeof role?.name === 'string' ? role.name.trim() : '';
-  const overrides = {
-    'Chief Information Security Officer (CISO)': 'Cybersecurity Leadership',
-    'IT Director / IT Manager': 'IT Leadership and Management',
-    'Pre-Sales Engineer / Solutions Consultant': 'Pre-Sales Engineering and Solutions Consulting',
-    'Product Owner': 'Product Management',
-    'QA Lead / Test Manager': 'Quality Assurance and Test Management',
-    'Scrum Master': 'Scrum'
-  };
-  if (overrides[name]) return overrides[name];
-
-  const headOfRole = /^Head of (.+)$/i.exec(name);
-  if (headOfRole) return `${headOfRole[1]} Leadership`;
-
-  const qualifier = /\s*\([^()]*\)$/.exec(name)?.[0] || '';
-  const baseName = qualifier ? name.slice(0, -qualifier.length).trim() : name;
-  const topicEndings = [
-    [/\bDeveloper$/i, 'Development'],
-    [/\bEngineer$/i, 'Engineering'],
-    [/\bProgrammer$/i, 'Programming'],
-    [/\bAnalyst$/i, 'Analysis'],
-    [/\bScientist$/i, 'Science'],
-    [/\bStatistician$/i, 'Statistics'],
-    [/\bDesigner$/i, 'Design'],
-    [/\bArchitect$/i, 'Architecture'],
-    [/\bAdministrator$/i, 'Administration'],
-    [/\bTechnician$/i, 'Technology'],
-    [/\bTechnologist$/i, 'Technology'],
-    [/\bTester$/i, 'Testing'],
-    [/\bManager$/i, 'Management'],
-    [/\bConsultant$/i, 'Consulting'],
-    [/\bSpecialist$/i, ''],
-    [/\bOfficer$/i, ''],
-    [/\bAuditor$/i, 'Auditing'],
-    [/\bPlanner$/i, 'Planning'],
-    [/\bWriter$/i, 'Writing'],
-    [/\bResearcher$/i, 'Research'],
-    [/\bLead$/i, 'Leadership'],
-    [/\bDirector$/i, 'Leadership'],
-    [/\bOperator$/i, 'Operations'],
-    [/\bProducer$/i, 'Production'],
-    [/\bCoordinator$/i, 'Coordination'],
-    [/\bInvestigator$/i, 'Investigation'],
-    [/\bAgent$/i, ''],
-    [/\bModeller$/i, 'Modelling'],
-    [/\bSplicer$/i, 'Splicing'],
-    [/\bInstaller$/i, 'Installation'],
-    [/\bOwner$/i, 'Ownership'],
-    [/\bCoach$/i, 'Coaching'],
-    [/\bArtist$/i, 'Art']
-  ];
-
-  for (const [ending, topic] of topicEndings) {
-    if (ending.test(baseName)) {
-      return `${baseName.replace(ending, topic).trim()}${qualifier}`;
-    }
-  }
-
-  return role?.fields?.[0] || `about ${name}`;
-}
-
 function openCareerRole(roleId) {
   const role = CAREER_ROLES.find(item => item.id === roleId);
   if (!role) {
@@ -691,7 +647,6 @@ function openCareerRole(roleId) {
   const universities = Array.isArray(role.universities) ? role.universities : [];
   const colleges = Array.isArray(role.colleges) ? role.colleges : [];
   const bootcamps = Array.isArray(role.bootcamps) ? role.bootcamps : [];
-  const learningTopic = getCareerLearningTopic(role);
 
   const detailEl = document.getElementById('careerDetailContent');
   if (detailEl) {
@@ -734,7 +689,7 @@ function openCareerRole(roleId) {
           <p class="mt-1 text-sm text-blue-100">Open the starter learning page for ${escapeHtml(role.name)}.</p>
         </div>
         <button type="button" data-action-click="action90" class="shrink-0 rounded-lg bg-white px-5 py-3 text-sm font-bold text-coursera-blue hover:bg-blue-50">
-          Learn ${escapeHtml(learningTopic)}
+          Learn ${escapeHtml(role.name)}
         </button>
       </div>
     `;
@@ -751,7 +706,6 @@ function openCareerLessons() {
     return;
   }
 
-  const learningTopic = getCareerLearningTopic(role);
   const lessonEl = document.getElementById('careerLessonContent');
   if (lessonEl) {
     lessonEl.innerHTML = `
@@ -759,7 +713,7 @@ function openCareerLessons() {
         <span aria-hidden="true">&larr;</span> Back to ${escapeHtml(role.name)}
       </button>
       <p class="mt-6 text-xs font-semibold uppercase tracking-wide text-coursera-blue">Try-Tech learning page</p>
-      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(learningTopic)}</h1>
+      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(role.name)}</h1>
       <div class="mt-6 rounded-xl border border-coursera-border bg-white p-5 sm:p-6">
         <span class="inline-flex rounded-full bg-coursera-iceSelected px-3 py-1 text-xs font-semibold text-coursera-blue">Starter lesson</span>
         <h2 class="mt-4 text-xl font-bold text-coursera-ink">What does a ${escapeHtml(role.name)} do?</h2>
@@ -880,6 +834,11 @@ function levelTag(text) {
     .join('.');
 }
 
+// "SSW 01A1" is a module code, not a module name.
+function isModuleCode(text) {
+  return /^[a-z]{2,6}[ -]?\d{1,4}[a-z]?\d{0,2}$/i.test(String(text).trim());
+}
+
 // Gives each waiting answer the same group as a saved answer that means the same.
 async function matchAnswers(queue) {
   const embed = await loadMatcher();
@@ -912,7 +871,17 @@ async function matchAnswers(queue) {
     const taken = new Set();
     for (const row of waiting.filter(item => item.field === 'module_name')) {
       const same = await findSame(row, saved.filter(item => item.field === 'module_name' && !taken.has(item.module_key)));
-      const key = same ? same.module_key : row.module_key;
+      let key = same ? same.module_key : null;
+      // A code is matched by what the module focuses on.
+      if (!key) {
+        const focus = waiting.find(item => item.field === 'focus' && item.module_key === row.module_key);
+        const others = saved.filter(item => item.field === 'focus' && !taken.has(item.module_key) &&
+          saved.some(name => name.field === 'module_name' && name.module_key === item.module_key &&
+            (isModuleCode(name.value_text) || isModuleCode(row.value_text))));
+        const alike = focus ? await findSame(focus, others) : null;
+        if (alike) key = alike.module_key;
+      }
+      key = key || row.module_key;
       renamed.set(row.module_key, key);
       taken.add(key);
     }
@@ -1144,7 +1113,7 @@ function renderContributionModuleNameInputs(semester, count) {
   const existing = prepContributionDraft.modules.filter(module => module.semester === semester);
   container.innerHTML = Array.from({ length: count }, (_, index) => {
     const currentName = existing[index]?.name || previousNames[index] || '';
-    return `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" maxlength="80" value="${escapeHtml(currentName)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`;
+    return `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. System Software 01A1" maxlength="80" value="${escapeHtml(currentName)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`;
   }).join('');
 }
 
@@ -1183,7 +1152,8 @@ function renderPrepContributionStep() {
       <label for="prepContributionModuleCount" class="block text-sm font-medium text-coursera-ink">Number of modules</label>
       <input id="prepContributionModuleCount" type="number" min="0" max="40" step="1" value="${prepContributionDraft.moduleCounts[semester] || 0}" data-action-input="action98" data-semester="${semester}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" />
       <div id="prepContributionCountError" class="mt-1 text-sm text-red-600" role="alert"></div>
-      <div id="prepContributionModuleNames" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">${getContributionModuleNames(semester).map((name, index) => `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" maxlength="80" value="${escapeHtml(name)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`).join('')}</div>
+      <p class="mt-2 text-sm text-coursera-muted">Write the full module name, not the code. For example, System Software 01A1.</p>
+      <div id="prepContributionModuleNames" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">${getContributionModuleNames(semester).map((name, index) => `<label class="block text-sm font-medium text-coursera-ink">Module ${index + 1}<input type="text" placeholder="e.g. System Software 01A1" maxlength="80" value="${escapeHtml(name)}" data-action-input="action99" data-semester="${semester}" data-module-index="${index}" class="mt-1 w-full rounded-lg border border-coursera-borderStrong px-3 py-2 text-sm focus:outline-none focus:border-coursera-blue" /></label>`).join('')}</div>
     `;
   } else if (step.type === 'textbook' || step.type === 'focus') {
     const label = step.type === 'textbook' ? 'What textbook does this module use?' : 'What does this module focus on?';
@@ -1361,14 +1331,11 @@ function renderPrepCourses() {
   if (!grid) return;
 
   const query = (document.getElementById('prepCourseSearch')?.value || '').trim().toLowerCase();
-  const filteredCourses = query
-    ? PREP_COURSES_DATA.filter(course =>
-        textMatches(course.title, query) ||
-        textMatches(course.institution, query) ||
-        course.careers.some(career => textMatches(career, query)) ||
-        textMatches(course.type, query)
-      )
-    : PREP_COURSES_DATA;
+  const filteredCourses = PREP_COURSES_DATA
+    .map(course => ({ course, score: courseScore(course.title, course.institution, course.careers, query) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(entry => entry.course);
   const pageCount = Math.max(1, Math.ceil(filteredCourses.length / PREP_COURSES_PER_PAGE));
   currentPrepCoursePage = Math.min(currentPrepCoursePage, pageCount);
   const pageStart = (currentPrepCoursePage - 1) * PREP_COURSES_PER_PAGE;
@@ -1627,9 +1594,12 @@ function handleOverlaySearchInput() {
       });
     }
   }
-  for (const course of PREP_COURSES_DATA) {
-    const searchable = `${course.title} ${course.institution} ${course.careers.join(' ')}`.toLowerCase();
-    if (textMatches(searchable, query)) {
+  const rankedCourses = PREP_COURSES_DATA
+    .map(course => ({ course, score: courseScore(course.title, course.institution, course.careers, query) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+  for (const { course } of rankedCourses) {
+    {
       courseMatches.push({
         provider: `${course.type} pathway`,
         title: course.title,
@@ -1855,7 +1825,6 @@ window.addEventListener('DOMContentLoaded', () => {
   if (savedProfile) {
     applyLearnerProfileToUI(savedProfile);
   }
-  document.getElementById('splashScreen')?.addEventListener('click', hideSplashScreen);
   playSplashAnimation();
   renderDegreeList(DEGREES_DATA);
   syncCareerFieldOptions();
@@ -1904,7 +1873,7 @@ document.addEventListener('keydown', event => {
       syncBodyScrollLock();
     }
   }
-  if ((event.key === 'Enter' || event.key === ' ') && event.target?.matches?.('[role="button"][data-action-click]')) {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target?.matches?.('[role="button"][data-action-click="action78"]')) {
     event.preventDefault();
     event.target.click();
   }
