@@ -1,3 +1,6 @@
+// -----------------------------------------------------------------------
+// 1. STRUCTURED DATA
+// -----------------------------------------------------------------------
 const CAREER_DATA_OK = Array.isArray(window.CAREER_ROLES);
 if (!CAREER_DATA_OK) console.error('Career role data failed to load.');
 const CAREER_ROLES = CAREER_DATA_OK ? window.CAREER_ROLES : [];
@@ -665,6 +668,78 @@ function openCareerExplorer() {
   renderCareerRoleList();
 }
 
+// The subject a learner studies for a career: "Software Developer" -> "Software Development".
+// If one reads badly, add it to LEARN_SUBJECT_FIXES with the career name exactly as in the data.
+const LEARN_SUBJECT_FIXES = {
+  'AI Research Scientist': 'AI Research',
+  'NLP Research Scientist': 'NLP Research',
+  'Quantum Research Scientist': 'Quantum Research',
+  'IT Compliance Officer': 'IT Compliance',
+  'Telecommunications Technician': 'Telecommunications Technology',
+  'Fibre Optic Technician': 'Fibre Optics',
+  'NOC (Network Operations Centre) Technician': 'Network Operations Centre (NOC) Operations',
+  'Radio Frequency Technician': 'Radio Frequency Technology',
+  'Wireless Network Specialist': 'Wireless Networking',
+  'Electronic Equipment Technician': 'Electronic Equipment Maintenance',
+  'Data Centre Technician': 'Data Centre Technology',
+  'Data Centre Capacity Planner': 'Data Centre Capacity Planning',
+  'Automation Technician': 'Automation Technology',
+  'SCADA Technician': 'SCADA Systems',
+  'Medical Equipment Technician': 'Medical Equipment Maintenance',
+  'Biomedical Equipment Technician': 'Biomedical Equipment Maintenance',
+  'Audio Visual (AV) Technician': 'Audio Visual (AV) Technology',
+  'Digital Twin Specialist': 'Digital Twins',
+  'Data Analyst': 'Data Analytics', 'Manual Tester': 'Manual Testing',
+  'Game Developer': 'Game Development', 'Game Programmer': 'Game Programming', 'Game QA Tester': 'Game Quality Assurance Testing',
+  'Quality Assurance (QA) Analyst': 'Quality Assurance (QA)', 'QA Lead / Test Manager': 'QA Leadership and Test Management',
+  'Test Analyst': 'Test Analysis', 'Usability Tester': 'Usability Testing', 'Statistician': 'Statistics',
+  'Quantitative Analyst (Quant)': 'Quantitative Analysis', 'Penetration Tester (Ethical Hacker)': 'Penetration Testing (Ethical Hacking)',
+  'Chief Information Security Officer (CISO)': 'Information Security Leadership', 'POPIA / Data Privacy Officer': 'POPIA and Data Privacy',
+  'IT Auditor': 'IT Auditing', 'Cybersecurity Consultant': 'Cybersecurity Consulting',
+  'Site Reliability Engineer (SRE)': 'Site Reliability Engineering (SRE)',
+  'Fibre Optic Splicer': 'Fibre Optic Splicing', 'Fibre Optic Installer': 'Fibre Optic Installation',
+  'Fibre Network Planner': 'Fibre Network Planning', 'Radio Frequency Planner': 'Radio Frequency Planning',
+  'Tower Technician': 'Telecoms Tower Work', 'Telecoms Network Planner': 'Telecoms Network Planning',
+  'Helpdesk Support Agent': 'Helpdesk Support', 'Service Desk Analyst': 'Service Desk Support',
+  'Product Manager': 'Product Management', 'Product Owner': 'Product Ownership', 'Scrum Master': 'Scrum Mastery',
+  'Agile Coach': 'Agile Coaching', 'Technical Project Coordinator': 'Technical Project Coordination',
+  'Enterprise Resource Planning Specialist': 'Enterprise Resource Planning',
+  'Technical Writer': 'Technical Writing', 'Game Artist': 'Game Art', 'Game Environment Artist': 'Game Environment Art',
+  'Game Technical Artist': 'Technical Art for Games', 'Animation Technical Director': 'Animation Technical Direction',
+  'Creative Technologist': 'Creative Technology', 'Cartographic Technologist': 'Cartography', 'Geomatics Technologist': 'Geomatics',
+  'Video Production Technologist': 'Video Production Technology', 'Online Learning Technologist': 'Online Learning Technology',
+  'Instructional Technology Designer': 'Instructional Technology Design', 'PLC Programmer': 'PLC Programming',
+  'Chief Information Officer (CIO)': 'IT Leadership (CIO)', 'Chief Technology Officer (CTO)': 'Technology Leadership (CTO)',
+  'IT Director / IT Manager': 'IT Management', 'Head of IT': 'IT Leadership', 'Head of Engineering': 'Engineering Leadership',
+  'Head of Data': 'Data Leadership', 'Head of Cybersecurity': 'Cybersecurity Leadership',
+  'Chief Data Officer (CDO)': 'Data Leadership (CDO)', 'Chief Digital Officer (CDO)': 'Digital Leadership (CDO)',
+  'Chief AI Officer (CAIO)': 'AI Leadership (CAIO)', 'Software Engineering Director': 'Software Engineering Leadership',
+  'Pre-Sales Engineer / Solutions Consultant': 'Pre-Sales Engineering and Solutions Consulting',
+  'Computer Vision Engineer': 'Computer Vision', 'Natural Language Processing (NLP) Engineer': 'Natural Language Processing (NLP)',
+  'Prompt Engineer': 'Prompt Engineering', 'Core Banking Specialist': 'Core Banking Systems',
+  'Digital Banking Specialist': 'Digital Banking', 'Digital Payments Specialist': 'Digital Payments'
+};
+
+const LEARN_ENDINGS = [
+  [/\bDeveloper\b/, 'Development'], [/\bEngineer\b/, 'Engineering'], [/\bAnalyst\b/, 'Analysis'],
+  [/\bAdministrator\b/, 'Administration'], [/\bArchitect\b/, 'Architecture'], [/\bDesigner\b/, 'Design'],
+  [/\bConsultant\b/, 'Consulting'], [/\bManager\b/, 'Management'], [/\bTester\b/, 'Testing'],
+  [/\bScientist\b/, 'Science'], [/\bResearcher\b/, 'Research'], [/\bInvestigator\b/, 'Investigation'],
+  [/\bModeller\b/, 'Modelling'], [/\bSpecialist\b/, ''], [/\bTechnician\b/, '']
+];
+
+function learnSubject(name) {
+  if (LEARN_SUBJECT_FIXES[name]) return LEARN_SUBJECT_FIXES[name];
+  // Change the last job word in the name, and keep anything in brackets.
+  let best = null;
+  for (const [word, subject] of LEARN_ENDINGS) {
+    const match = word.exec(name.replace(/\([^)]*\)/g, text => ' '.repeat(text.length)));
+    if (match && (!best || match.index > best.index)) best = { index: match.index, length: match[0].length, subject };
+  }
+  if (!best) return name;
+  return (name.slice(0, best.index) + best.subject + name.slice(best.index + best.length)).replace(/\s+/g, ' ').trim();
+}
+
 function openCareerRole(roleId) {
   const role = CAREER_ROLES.find(item => item.id === roleId);
   if (!role) {
@@ -720,7 +795,7 @@ function openCareerRole(roleId) {
           <p class="mt-1 text-sm text-blue-100">Open the starter learning page for ${escapeHtml(role.name)}.</p>
         </div>
         <button type="button" data-action-click="action90" class="shrink-0 rounded-lg bg-white px-5 py-3 text-sm font-bold text-coursera-blue hover:bg-blue-50">
-          Learn ${escapeHtml(role.name)}
+          Learn ${escapeHtml(learnSubject(role.name))}
         </button>
       </div>
     `;
@@ -744,7 +819,7 @@ function openCareerLessons() {
         <span aria-hidden="true">&larr;</span> Back to ${escapeHtml(role.name)}
       </button>
       <p class="mt-6 text-xs font-semibold uppercase tracking-wide text-coursera-blue">Try-Tech learning page</p>
-      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(role.name)}</h1>
+      <h1 class="mt-2 text-3xl sm:text-4xl font-bold text-coursera-ink tracking-tight">Learn ${escapeHtml(learnSubject(role.name))}</h1>
       <div class="mt-6 rounded-xl border border-coursera-border bg-white p-5 sm:p-6">
         <span class="inline-flex rounded-full bg-coursera-iceSelected px-3 py-1 text-xs font-semibold text-coursera-blue">Starter lesson</span>
         <h2 class="mt-4 text-xl font-bold text-coursera-ink">What does a ${escapeHtml(role.name)} do?</h2>
