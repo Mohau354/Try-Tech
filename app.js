@@ -206,7 +206,7 @@ const FAQ_DATA = [
   { q: 'Does Try-Tech work offline when I have no data?',
     a: 'Yes. Open Try-Tech once while you have data, and the app, the career guides and the university pages are saved on your phone. Sharing first-year notes and getting new updates still need an internet connection.' },
   { q: 'Do I need to create an account to use Try-Tech?',
-    a: 'No. Learners can start exploring right away. Only your name is saved, on your own device.' }
+    a: 'No. Learners can start exploring right away. If you contribute, your answers are shared without your name. See the Privacy Notice.' }
 ];
 
 const TRENDING_KEYWORDS = [
@@ -1013,6 +1013,11 @@ async function matchAnswers(queue) {
 async function startContribution(courseId) {
   const box = document.getElementById('prepContributionFlow');
   if (!box) return;
+  const course = PREP_COURSES_DATA.find(item => item.id === courseId);
+  if (course && hasContributed(course)) {
+    showToast('You have already contributed.');
+    return;
+  }
   if (!navigator.onLine) {
     showToast('Connect to the internet to contribute.');
     return;
@@ -1190,14 +1195,50 @@ function renderSharedNotes(course, rows, updated, failed) {
   return `${header}${problem}<p class="mt-2 text-xs text-coursera-muted">Based on ${count} ${count === 1 ? 'student' : 'students'}. Last updated: ${escapeHtml(new Date(when).toLocaleDateString('en-ZA'))}</p>${moduleList}${summary}`;
 }
 
+// One contribution for each qualification on each device.
+const CONTRIBUTED_KEY = 'try_tech_contributed_v1';
+
+function hasContributed(course) {
+  return readStored(CONTRIBUTED_KEY, []).includes(getQualificationId(course));
+}
+
+function setContributed(course, yes) {
+  const id = getQualificationId(course);
+  const list = readStored(CONTRIBUTED_KEY, []).filter(item => item !== id);
+  writeStored(CONTRIBUTED_KEY, yes ? list.concat(id) : list);
+}
+
+// Also covers people who contributed before this was added.
+async function checkContributed(course) {
+  if (hasContributed(course) || !navigator.onLine) return;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/has_contributed`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ qualification: getQualificationId(course), device: getDeviceId() })
+    });
+    if (response.ok && await response.json() === true) {
+      setContributed(course, true);
+      updateContributeButton();
+    }
+  } catch (error) {
+    console.error('Could not check for an earlier contribution.', error);
+  }
+}
+
 function updateContributeButton() {
   const button = document.getElementById('prepContributeButton');
   if (!button) return;
   const offline = !navigator.onLine;
-  button.setAttribute('aria-disabled', String(offline));
-  button.classList.toggle('opacity-40', offline);
+  const course = PREP_COURSES_DATA.find(item => item.id === button.dataset.actionValue);
+  const done = Boolean(course) && hasContributed(course);
+  button.textContent = done ? 'You have already contributed' : 'Contribute';
+  button.disabled = done;
+  button.setAttribute('aria-disabled', String(done || offline));
+  button.classList.toggle('opacity-40', done || offline);
+  document.getElementById('prepAdultCheck')?.closest('label')?.classList.toggle('hidden', done);
   document.getElementById('prepContributeMessage').textContent =
-    offline ? 'Connect to the internet to contribute.' : '';
+    done ? 'Thank you for helping other students.' : offline ? 'Connect to the internet to contribute.' : '';
 }
 
 // One list of modules for each semester: compulsory ones and alternatives.
@@ -1443,8 +1484,15 @@ async function finishPrepContribution() {
     return;
   }
   cancelPrepContribution();
+  setContributed(course, true);
+  updateContributeButton();
   showToast('Sending your notes...');
   const result = await sendOutbox();
+  // If nothing was accepted, let them try again.
+  if (result.rejected && !result.sent && !result.repeated && !result.waiting) {
+    setContributed(course, false);
+    updateContributeButton();
+  }
   if (result.waiting) showToast('Saved. Your notes will be sent when the connection is back.');
   else if (result.rejected) showToast('Some answers were not accepted. Web links are not allowed.');
   else if (result.sent) showToast('Thank you. Your notes are shared.');
@@ -1586,6 +1634,7 @@ function openPrepCourseContent(courseId) {
     `;
   }
   updateContributeButton();
+  checkContributed(course);
   refreshSharedNotes(course);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2032,6 +2081,28 @@ document.addEventListener('keydown', event => {
   }
 });
 
+const PRIVACY_NOTICE = `Who we are: Try-Tech is a free student project run by Mohau. Contact: mohauBtech@gmail.com.
+
+Saved on your device: your first name, a random ID, your contribution status, pages for offline use, and the matching tool if you download it. Clearing your browser data removes these.
+
+Shared when you contribute: your answers about a course, the random ID and the time. Other people can see the answers. We don't send your name. Answers are stored with Supabase.
+
+Other services: GitHub hosts the app and Hugging Face provides the matching tool. They can see technical details such as your IP address.
+
+Your choice: you don't have to contribute. Once you send your answers, you can't edit or delete them in the app. For questions about your information, email us. You may also complain to South Africa's Information Regulator.
+
+Last updated: 30/12/2026.`;
+
+const TERMS_OF_USE = `Try-Tech is a free guide run by Mohau. It is not a university and does not give qualifications.
+
+Course information and student notes may be wrong or out of date, so confirm with the institution.
+
+You must be 18 or older to contribute. Share only honest information about your course. Don't include names, contact details, links or anything offensive. We may remove any answer.
+
+Contact: mohauBtech@gmail.com
+
+Last updated: 30/12/2026.`;
+
 function showLegalNotice(title, text) {
   let modal = document.getElementById('legalNoticeModal');
   if (!modal) {
@@ -2039,9 +2110,9 @@ function showLegalNotice(title, text) {
     modal.id = 'legalNoticeModal';
     modal.className = 'fixed inset-0 z-[95] bg-coursera-ink/40 p-4 flex items-center justify-center';
     modal.innerHTML = `
-      <div role="dialog" aria-modal="true" aria-labelledby="legalNoticeTitle" class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="legalNoticeTitle" class="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
         <h2 id="legalNoticeTitle" class="text-xl font-bold text-coursera-ink"></h2>
-        <p id="legalNoticeText" class="mt-3 text-sm leading-relaxed text-coursera-inkSecondary"></p>
+        <p id="legalNoticeText" class="mt-3 text-sm leading-relaxed whitespace-pre-line text-coursera-inkSecondary"></p>
         <button type="button" id="closeLegalNoticeBtn" class="mt-5 rounded-lg bg-coursera-blue px-4 py-2 text-sm font-semibold text-white">Close</button>
       </div>
     `;
@@ -2080,7 +2151,7 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action23: function () { toggleAllFaqs(); },
   action39: function (event) {
     event.preventDefault();
-    showLegalNotice('Try-Tech Privacy Notice', 'Try-Tech saves only the first name entered during onboarding on this device. First-year notes you contribute are sent to a shared database that other learners can read, with a random device ID and without your name. No account or date of birth is required.');
+    showLegalNotice('Try-Tech Privacy Notice', PRIVACY_NOTICE);
   },
   action40: function () { navigateToView('prep'); },
   action44: function (event) { event.preventDefault(); showToast('About Try-Tech'); },
@@ -2090,11 +2161,11 @@ const PAGE_EVENT_ACTIONS = Object.freeze({
   action49: function (event) { event.preventDefault(); showToast('Student & Career Guides'); },
   action50: function (event) {
     event.preventDefault();
-    showLegalNotice('Terms of Use', 'Try-Tech is a free educational guide. Programme details and admission requirements can change; confirm current information directly with the institution. Learning content is provided for guidance and is not a formal qualification.');
+    showLegalNotice('Terms of Use', TERMS_OF_USE);
   },
   action51: function (event) {
     event.preventDefault();
-    showLegalNotice('Try-Tech Privacy Notice', 'Your first name is saved only in browser storage on this device. You can change or remove it through the profile controls. First-year notes you contribute are sent to a shared online database that other learners can read, with a random device ID and without your name.');
+    showLegalNotice('Try-Tech Privacy Notice', PRIVACY_NOTICE);
   },
   action52: function (event) { event.preventDefault(); showToast('Help Center'); },
   action53: function (event) { event.preventDefault(); showToast('Accessibility'); },
